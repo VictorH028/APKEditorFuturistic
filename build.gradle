@@ -19,6 +19,8 @@ java {
 // JavaFX se descarga como dependencia de Maven Central. El artefacto lleva
 // un classifier por plataforma (linux, linux-aarch64, win, mac, mac-aarch64).
 def javafxVersion = '21.0.13'
+def javafxPlatforms = ['linux', 'linux-aarch64', 'win', 'mac', 'mac-aarch64']
+def javafxModules = ['base', 'graphics', 'controls']
 def osName = System.getProperty('os.name', '').toLowerCase()
 def osArch = System.getProperty('os.arch', '').toLowerCase()
 def javafxPlatform = osName.contains('win')
@@ -29,6 +31,7 @@ def javafxPlatform = osName.contains('win')
 
 configurations {
     javafx
+    javafxUniversal
 }
 
 repositories {
@@ -42,6 +45,13 @@ dependencies {
     javafx("org.openjfx:javafx-base:${javafxVersion}:${javafxPlatform}") { transitive = false }
     javafx("org.openjfx:javafx-graphics:${javafxVersion}:${javafxPlatform}") { transitive = false }
     javafx("org.openjfx:javafx-controls:${javafxVersion}:${javafxPlatform}") { transitive = false }
+    javafxPlatforms.each { platform ->
+        javafxModules.each { module ->
+            javafxUniversal("org.openjfx:javafx-${module}:${javafxVersion}:${platform}") {
+                transitive = false
+            }
+        }
+    }
 }
 
 // La interfaz JavaFX vive en un source set separado para que el CLI no
@@ -88,12 +98,44 @@ task fatJar(type: Jar) {
     with jar
 }
 
-// Copia los jars modulares descargados a build/javafx para poder ejecutar el
-// jar de la GUI sin depender de un SDK local.
+// Combina las clases JavaFX y conserva los nativos separados por plataforma.
+def javafxUniversalJarTasks = javafxModules.collect { module ->
+    tasks.register("javafx${module.capitalize()}UniversalJar", Jar) {
+        archiveFileName = "javafx-${module}-${javafxVersion}.jar"
+        destinationDirectory = layout.buildDirectory.dir('javafx-universal')
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+        javafxPlatforms.each { platform ->
+            def artifactName = "javafx-${module}-${javafxVersion}-${platform}.jar"
+            from({
+                def artifact = configurations.javafxUniversal.filter { it.name == artifactName }
+                if (artifact.files.size() != 1) {
+                    throw new GradleException("No se encontró el artefacto JavaFX esperado: ${artifactName}")
+                }
+                zipTree(artifact.singleFile)
+            }) {
+                exclude('*.so', '*.dll', '*.dylib', '*.jnilib')
+            }
+            from({
+                def artifact = configurations.javafxUniversal.filter { it.name == artifactName }
+                if (artifact.files.size() != 1) {
+                    throw new GradleException("No se encontró el artefacto JavaFX esperado: ${artifactName}")
+                }
+                zipTree(artifact.singleFile)
+            }) {
+                include('*.so', '*.dll', '*.dylib', '*.jnilib')
+                into("META-INF/apkeditor/natives/${platform}")
+            }
+        }
+    }
+}
+
+// Copia los tres módulos universales a build/javafx.
 tasks.register('javafxRuntime', Sync) {
     group = 'application'
-    description = 'Copia el runtime de JavaFX descargado a build/javafx'
-    from configurations.javafx
+    description = 'Prepara los tres módulos universales de JavaFX en build/javafx'
+    dependsOn javafxUniversalJarTasks
+    from javafxUniversalJarTasks.collect { it.flatMap { task -> task.archiveFile } }
     into layout.buildDirectory.dir('javafx')
 }
 
@@ -104,7 +146,7 @@ task guiFatJar(type: Jar) {
     archiveClassifier = 'gui'
 
     manifest {
-        attributes 'Main-Class': 'com.reandroid.apkeditor.javafx.JavaFXApplication'
+        attributes 'Main-Class': 'com.reandroid.apkeditor.javafx.UniversalJavaFxLauncher'
     }
 
     // La app JavaFX y las clases compartidas; el runtime descargado se copia a
@@ -119,10 +161,11 @@ task guiFatJar(type: Jar) {
 // Tareas de la interfaz JavaFX nativa. El runtime se carga por module-path.
 def configurarJavaFxExec = { JavaExec task ->
     task.dependsOn tasks.named('javafxClasses')
+    task.dependsOn tasks.named('javafxRuntime')
     task.classpath = files(sourceSets.javafx.output, sourceSets.main.runtimeClasspath)
-    task.mainClass = 'com.reandroid.apkeditor.javafx.JavaFXApplication'
+    task.mainClass = 'com.reandroid.apkeditor.javafx.UniversalJavaFxLauncher'
     task.jvmArgs = [
-        '--module-path', configurations.javafx.asPath,
+        '--module-path', layout.buildDirectory.dir('javafx').get().asFile.absolutePath,
         '--add-modules', 'javafx.controls'
     ]
 }
@@ -138,10 +181,6 @@ tasks.register('javafxSmoke', JavaExec) {
     description = 'Prueba de humo de JavaFX; cierra sola al cargar'
     args '--smoke-test'
     configurarJavaFxExec(it)
-    jvmArgs = [
-        '-Dprism.order=sw',
-        '--module-path', configurations.javafx.asPath,
-        '--add-modules', 'javafx.controls'
-    ]
+    jvmArgs '-Dprism.order=sw'
 }
 
