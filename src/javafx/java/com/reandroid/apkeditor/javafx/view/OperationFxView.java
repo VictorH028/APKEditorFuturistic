@@ -321,7 +321,7 @@ public final class OperationFxView extends VBox {
         fields.add(labeledControl(I18n.t("op.protect.keepTypes"),
                 protectKeepTypesField), 0, 0, 2, 1);
 
-        protectDexLevel.getItems().setAll(0, 1, 2, 3, 4, 5);
+        protectDexLevel.getItems().setAll(0, 1, 2, 3, 4);
         protectDexLevel.setValue(0);
         protectDexLevel.setButtonCell(protectDexLevelCell());
         protectDexLevel.setCellFactory(list -> protectDexLevelCell());
@@ -342,12 +342,9 @@ public final class OperationFxView extends VBox {
                 "-dic-file-names",
                 protectFileDictionaryField), 0, 2, 2, 1);
 
-        Label dexHint = Fx.label(I18n.t("op.protect.dexHint"), "tiny", "text-warning");
-        dexHint.setWrapText(true);
         configureOptionCheck(protectSkipManifest, "op.protect.skipManifest");
         configureOptionCheck(protectConfuseZip, "op.protect.confuseZip");
         configureOptionCheck(protectForce, "op.protect.force");
-        protectConfuseZip.setTooltip(new Tooltip(I18n.t("op.protect.zipWarning")));
 
         GridPane flags = new GridPane();
         flags.setHgap(10);
@@ -358,7 +355,9 @@ public final class OperationFxView extends VBox {
 
         Label zipWarning = Fx.label(I18n.t("op.protect.zipWarning"), "tiny", "text-warning");
         zipWarning.setWrapText(true);
-        return new VBox(6, title, fields, dexHint, flags, zipWarning);
+        zipWarning.visibleProperty().bind(protectConfuseZip.selectedProperty());
+        zipWarning.managedProperty().bind(protectConfuseZip.selectedProperty());
+        return new VBox(6, title, fields, flags, zipWarning);
     }
 
     private ListCell<Integer> protectDexLevelCell() {
@@ -376,7 +375,7 @@ public final class OperationFxView extends VBox {
                     case 2 -> "op.protect.dexNormal";
                     case 3 -> "op.protect.dexHigh";
                     case 4 -> "op.protect.dexMax";
-                    default -> "op.protect.dexLevel5";
+                    default -> Integer.toString(value);
                 };
                 setText(I18n.t(key));
             }
