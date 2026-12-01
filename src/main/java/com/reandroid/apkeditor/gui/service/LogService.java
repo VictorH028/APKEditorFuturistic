@@ -119,6 +119,6 @@ public final class LogService {
         for (LogEntry entry : entries) {
             builder.append(entry.toPlainText()).append(System.lineSeparator());
         }
-        Files.writeString(file.toPath(), builder.toString(), StandardCharsets.UTF_8);
+        Files.write(file.toPath(), builder.toString().getBytes(StandardCharsets.UTF_8));
     }
 }

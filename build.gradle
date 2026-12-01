@@ -11,28 +11,12 @@ application {
 }
 
 java {
-    // Definir la compatibilidad con Java 21
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    // Compilar para el runtime Java 8.
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
 }
 
-// JavaFX se descarga como dependencia de Maven Central. El artefacto lleva
-// un classifier por plataforma (linux, linux-aarch64, win, mac, mac-aarch64).
-def javafxVersion = '21.0.13'
-def javafxPlatforms = ['linux', 'linux-aarch64', 'win', 'mac', 'mac-aarch64']
-def javafxModules = ['base', 'graphics', 'controls']
-def osName = System.getProperty('os.name', '').toLowerCase()
-def osArch = System.getProperty('os.arch', '').toLowerCase()
-def javafxPlatform = osName.contains('win')
-        ? 'win'
-        : osName.contains('mac')
-        ? (osArch.contains('aarch64') ? 'mac-aarch64' : 'mac')
-        : (osArch.contains('aarch64') ? 'linux-aarch64' : 'linux')
-
-configurations {
-    javafx
-    javafxUniversal
-}
+def javafxRuntimeJar = file("${System.getProperty('java.home')}/lib/ext/jfxrt.jar")
 
 repositories {
     mavenCentral()
@@ -42,16 +26,6 @@ dependencies {
     implementation(files("$rootProject.projectDir/libs/ARSCLib.jar"))
     implementation(files("$rootProject.projectDir/libs/smali.jar"))
     implementation(files("$rootProject.projectDir/libs/JCommand.jar"))
-    javafx("org.openjfx:javafx-base:${javafxVersion}:${javafxPlatform}") { transitive = false }
-    javafx("org.openjfx:javafx-graphics:${javafxVersion}:${javafxPlatform}") { transitive = false }
-    javafx("org.openjfx:javafx-controls:${javafxVersion}:${javafxPlatform}") { transitive = false }
-    javafxPlatforms.each { platform ->
-        javafxModules.each { module ->
-            javafxUniversal("org.openjfx:javafx-${module}:${javafxVersion}:${platform}") {
-                transitive = false
-            }
-        }
-    }
 }
 
 // La interfaz JavaFX vive en un source set separado para que el CLI no
@@ -63,7 +37,16 @@ sourceSets {
     }
 }
 
-sourceSets.javafx.compileClasspath += configurations.javafx
+sourceSets.javafx.compileClasspath += files(javafxRuntimeJar)
+
+tasks.named('compileJavafxJava') {
+    doFirst {
+        if (!javafxRuntimeJar.isFile()) {
+            throw new GradleException(
+                    "JavaFX 8 was not found at ${javafxRuntimeJar}. Use a Java 8 JDK distribution that includes JavaFX.")
+        }
+    }
+}
 
 processResources {
     filesMatching('apkeditor.properties') {
@@ -98,59 +81,16 @@ task fatJar(type: Jar) {
     with jar
 }
 
-// Combina las clases JavaFX y conserva los nativos separados por plataforma.
-def javafxUniversalJarTasks = javafxModules.collect { module ->
-    tasks.register("javafx${module.capitalize()}UniversalJar", Jar) {
-        archiveFileName = "javafx-${module}-${javafxVersion}.jar"
-        destinationDirectory = layout.buildDirectory.dir('javafx-universal')
-        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-
-        javafxPlatforms.each { platform ->
-            def artifactName = "javafx-${module}-${javafxVersion}-${platform}.jar"
-            from({
-                def artifact = configurations.javafxUniversal.filter { it.name == artifactName }
-                if (artifact.files.size() != 1) {
-                    throw new GradleException("No se encontró el artefacto JavaFX esperado: ${artifactName}")
-                }
-                zipTree(artifact.singleFile)
-            }) {
-                exclude('*.so', '*.dll', '*.dylib', '*.jnilib')
-            }
-            from({
-                def artifact = configurations.javafxUniversal.filter { it.name == artifactName }
-                if (artifact.files.size() != 1) {
-                    throw new GradleException("No se encontró el artefacto JavaFX esperado: ${artifactName}")
-                }
-                zipTree(artifact.singleFile)
-            }) {
-                include('*.so', '*.dll', '*.dylib', '*.jnilib')
-                into("META-INF/apkeditor/natives/${platform}")
-            }
-        }
-    }
-}
-
-// Copia los tres módulos universales a build/javafx.
-tasks.register('javafxRuntime', Sync) {
-    group = 'application'
-    description = 'Prepara los tres módulos universales de JavaFX en build/javafx'
-    dependsOn javafxUniversalJarTasks
-    from javafxUniversalJarTasks.collect { it.flatMap { task -> task.archiveFile } }
-    into layout.buildDirectory.dir('javafx')
-}
-
 task guiFatJar(type: Jar) {
     dependsOn tasks.named('javafxClasses')
-    dependsOn tasks.named('javafxRuntime')
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     archiveClassifier = 'gui'
 
     manifest {
-        attributes 'Main-Class': 'com.reandroid.apkeditor.javafx.UniversalJavaFxLauncher'
+        attributes 'Main-Class': 'com.reandroid.apkeditor.javafx.JavaFXApplication'
     }
 
-    // La app JavaFX y las clases compartidas; el runtime descargado se copia a
-    // build/javafx y se aporta con --module-path al ejecutar el jar.
+    // JavaFX 8 forma parte del JDK de ejecución y no se incluye en el fat jar.
     from sourceSets.javafx.output
     from sourceSets.main.output
     from {
@@ -158,16 +98,11 @@ task guiFatJar(type: Jar) {
     }
 }
 
-// Tareas de la interfaz JavaFX nativa. El runtime se carga por module-path.
+// Tareas de la interfaz JavaFX nativa. JavaFX 8 se carga desde el JDK.
 def configurarJavaFxExec = { JavaExec task ->
     task.dependsOn tasks.named('javafxClasses')
-    task.dependsOn tasks.named('javafxRuntime')
     task.classpath = files(sourceSets.javafx.output, sourceSets.main.runtimeClasspath)
-    task.mainClass = 'com.reandroid.apkeditor.javafx.UniversalJavaFxLauncher'
-    task.jvmArgs = [
-        '--module-path', layout.buildDirectory.dir('javafx').get().asFile.absolutePath,
-        '--add-modules', 'javafx.controls'
-    ]
+    task.mainClass = 'com.reandroid.apkeditor.javafx.JavaFXApplication'
 }
 
 tasks.register('javafxRun', JavaExec) {
@@ -181,6 +116,5 @@ tasks.register('javafxSmoke', JavaExec) {
     description = 'Prueba de humo de JavaFX; cierra sola al cargar'
     args '--smoke-test'
     configurarJavaFxExec(it)
-    jvmArgs '-Dprism.order=sw'
 }
 

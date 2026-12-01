@@ -44,7 +44,8 @@ public final class SourceFile {
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof SourceFile that)) return false;
+        if (!(o instanceof SourceFile)) return false;
+        SourceFile that = (SourceFile) o;
         return Objects.equals(path, that.path);
     }
 

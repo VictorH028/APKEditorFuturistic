@@ -23,9 +23,9 @@ The interface does not reimplement the engine. Views only prepare data, and `gui
 
 ## 2. Requirements
 
-- **JDK 21**.
+- **JDK 8 with JavaFX 8** (the GUI JDK must include `jre/lib/ext/jfxrt.jar`).
 - Gradle Wrapper included in the repository (`gradlew`).
-- Network access on the first build: Gradle downloads OpenJFX 21.0.13 from Maven Central.
+- A Java 8 JDK that includes JavaFX 8, such as Azul Zulu JDK FX, to compile and run the GUI.
 - The files in `libs/`:
   - `ARSCLib.jar`
   - `smali.jar`
@@ -42,7 +42,7 @@ From the project root:
 
 ```bash
 sh gradlew compileJava --offline
-sh gradlew javafxClasses
+sh gradlew javafxClasses --offline
 ```
 
 Full build without tests:
@@ -51,13 +51,11 @@ Full build without tests:
 sh gradlew build -x test --offline
 ```
 
-Executable JavaFX GUI jar (Gradle downloads OpenJFX on the first build):
+Executable JavaFX GUI jar:
 
 ```bash
 sh gradlew guiFatJar
 ```
-
-After the first resolution, add `--offline` to reuse the cached Maven artifacts.
 
 CLI-only fat jar:
 
@@ -72,7 +70,6 @@ build/classes/java/main/                  CLI + shared classes
 build/classes/java/javafx/                JavaFX UI classes
 build/resources/main/                     shared resources
 build/resources/javafx/                   styles/app.css
-build/javafx/                             downloaded JavaFX modules
 build/libs/APKEditor-1.4.9.jar            regular jar (CLI)
 build/libs/APKEditor-1.4.9-all.jar        CLI fat jar
 build/libs/APKEditor-1.4.9-gui.jar        JavaFX GUI jar
@@ -84,13 +81,11 @@ build/libs/APKEditor-1.4.9-gui.jar        JavaFX GUI jar
 
 ### 4.1 JAR
 
-The GUI jar contains the app and the shared/engine classes, but **not** the
-JavaFX runtime. `guiFatJar` copies the downloaded modules to `build/javafx`;
-add them with `--module-path`:
+The GUI jar contains the app and shared/engine classes. JavaFX 8 comes from the
+Java 8 JDK installation:
 
 ```bash
-java --module-path build/javafx --add-modules javafx.controls \
-  -jar build/libs/APKEditor-1.4.9-gui.jar
+java -jar build/libs/APKEditor-1.4.9-gui.jar
 ```
 
 ### 4.2 Development run (glibc Linux)
@@ -99,12 +94,12 @@ java --module-path build/javafx --add-modules javafx.controls \
 sh gradlew javafxRun
 ```
 
-`javafxRun` resolves the Maven JavaFX modules, compiles the JavaFX source set, and launches
-`com.reandroid.apkeditor.javafx.JavaFXApplication` with the JavaFX module path.
+`javafxRun` compiles the JavaFX source set against the JDK's bundled JavaFX 8
+runtime and launches `com.reandroid.apkeditor.javafx.JavaFXApplication`.
 
 ### 4.3 Termux (proot)
 
-On Termux the OpenJFX binaries need glibc, so run inside Debian `proot`:
+On Termux, install a Java 8 JDK with JavaFX 8 inside Debian `proot` and run:
 
 ```bash
 bash proot-run.sh
@@ -117,10 +112,10 @@ bash proot-run.sh --smoke-test
 ```
 
 Defaults: `JFX_BASE=$HOME/javaFX`, `ROOTFS=$JFX_BASE/debian-trixie`,
-`START_XVFB=1`. It runs `javafxClasses` + `javafxRuntime` (download + copy to
-`build/javafx`), binds that directory as `/jfx-modules`, and uses
-`--module-path /jfx-modules`. Override with env vars and use `SKIP_BUILD=1` to
-skip the Gradle build.
+`JAVA_HOME_IN_ROOTFS=/opt/zulu8fx`, and `START_XVFB=1`. The script builds and
+runs with that Java 8/JavaFX 8 installation inside the rootfs. Override
+`JAVA_HOME_IN_ROOTFS` or `JAVA_BIN` for another installation; use `SKIP_BUILD=1`
+to skip the Gradle build.
 
 For a display that already exists (VNC/Termux:X11):
 
@@ -254,8 +249,9 @@ read-only line-number gutter.
 `src/javafx/resources/styles/app.css` is a **template**. It uses tokens such as
 `-fx-apx-bg`, `-fx-apx-surface`, `-fx-apx-primary`, `-fx-apx-border`,
 `-fx-apx-text`, etc. `FxTheme.renderCss(name, template)` replaces them with the
-palette and `MainView` injects the result as a `data:text/css;base64,...`
-stylesheet.
+palette and `MainView` writes the rendered CSS to a temporary file before
+loading it as a stylesheet. JavaFX 8 does not support the previous CSS data URL
+approach here.
 
 Use `derive(<color>, <pct>)` in the template for glows and translucent variants
 so all four themes stay coherent.
@@ -321,9 +317,9 @@ When no output path is supplied, the engine generates a sibling file ending in
 
 ## 16. Troubleshooting
 
-- **JavaFX dependency resolution fails**: run `sh gradlew javafxRuntime` with
-  network access once; later builds can use `--offline`.
+- **JavaFX classes are missing**: build with a Java 8 JDK distribution that
+  includes JavaFX 8 and provides `jre/lib/ext/jfxrt.jar`.
 - **`Permission denied` on `./gradlew`**: use `sh gradlew`.
 - **`Unable to open DISPLAY`**: start Xvfb/VNC or use `bash proot-run.sh`.
-- **`guiFatJar` succeeds but the jar fails to start**: add
-  `--module-path build/javafx --add-modules javafx.controls`.
+- **`guiFatJar` succeeds but the jar fails to start**: ensure the `java`
+  command is from a Java 8 JDK distribution that includes JavaFX 8.

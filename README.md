@@ -20,7 +20,8 @@ APKEditor Futuristic is a native JavaFX interface for the original [APKEditor](h
 
 ## Build
 
-Native JavaFX GUI jar (Gradle downloads OpenJFX 21.0.13 on the first build):
+The project targets Java 8. Building the GUI requires a Java 8 JDK distribution
+that includes JavaFX 8 (for example, Azul Zulu JDK FX):
 
 ```bash
 sh gradlew guiFatJar
@@ -32,13 +33,11 @@ The GUI jar is generated at:
 build/libs/APKEditor-1.4.9-gui.jar
 ```
 
-It includes the JavaFX app and the shared/engine classes, but not the JavaFX
-runtime: `guiFatJar` copies the downloaded modules to `build/javafx`. Launch it
-with:
+It includes the JavaFX app and the shared/engine classes. JavaFX 8 is supplied
+by the Java runtime, so use a Java 8 JDK that bundles JavaFX:
 
 ```bash
-java --module-path build/javafx --add-modules javafx.controls \
-  -jar build/libs/APKEditor-1.4.9-gui.jar
+java -jar build/libs/APKEditor-1.4.9-gui.jar
 ```
 
 CLI-only fat jar:
@@ -67,23 +66,23 @@ sh gradlew javafxRun
 sh gradlew javafxSmoke
 ```
 
-The first JavaFX build needs network to download the Maven artifacts; later
-builds can use `--offline` once they are cached.
+The GUI build does not download JavaFX modules. The selected Java 8 JDK must
+contain `jre/lib/ext/jfxrt.jar`.
 
 ## Termux (proot)
 
-The OpenJFX binaries are linked against glibc. On Termux, run the app inside the
-Debian `proot` environment:
+On Termux, run the Java 8 GUI inside Debian `proot` with a Java 8 JDK that
+includes JavaFX 8 installed in the rootfs:
 
 ```bash
 bash proot-run.sh
 bash proot-run.sh --smoke-test
 ```
 
-`proot-run.sh` uses `~/javaFX/debian-trixie` as the Debian rootfs, runs Gradle to
-download JavaFX and copy it to `build/javafx`, and starts Xvfb unless
-`START_XVFB=0`. Override with `JFX_BASE`, `ROOTFS`, `DISPLAY_NUM`, or
-`SKIP_BUILD=1`.
+`proot-run.sh` uses `~/javaFX/debian-trixie` as the Debian rootfs and expects
+the JavaFX JDK at `/opt/zulu8fx` by default. It builds and runs the app inside
+that rootfs and starts Xvfb unless `START_XVFB=0`. Override with `JFX_BASE`,
+`ROOTFS`, `JAVA_HOME_IN_ROOTFS`, `JAVA_BIN`, `DISPLAY_NUM`, or `SKIP_BUILD=1`.
 
 For an existing VNC/Termux:X11 display:
 

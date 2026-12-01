@@ -137,6 +137,6 @@ public final class ApkAnalysis {
     }
 
     private static String valueOr(String value, String fallback) {
-        return value == null || value.isBlank() ? fallback : value;
+        return value == null || value.trim().isEmpty() ? fallback : value;
     }
 }

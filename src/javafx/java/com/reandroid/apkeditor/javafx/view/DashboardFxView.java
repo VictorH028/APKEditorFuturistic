@@ -79,8 +79,8 @@ public final class DashboardFxView extends VBox {
         top.setMinWidth(0);
         for (javafx.scene.Node node : top.getChildren()) {
             HBox.setHgrow(node, Priority.ALWAYS);
-            if (node instanceof javafx.scene.layout.Region region) {
-                region.setMinWidth(0);
+            if (node instanceof javafx.scene.layout.Region) {
+                ((javafx.scene.layout.Region) node).setMinWidth(0);
             }
         }
         top.setPrefHeight(240);

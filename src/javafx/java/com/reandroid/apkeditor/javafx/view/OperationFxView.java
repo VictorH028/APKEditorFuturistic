@@ -135,13 +135,18 @@ public final class OperationFxView extends VBox {
     }
 
     private Card createForm() {
-        String subtitle = switch (operationId) {
-            case "merge" -> I18n.t("op.merge.formSubtitle");
-            case "build" -> I18n.t("op.build.formSubtitle");
-            case "refactor" -> I18n.t("op.refactor.formSubtitle");
-            case "protect" -> I18n.t("op.protect.formSubtitle");
-            default -> I18n.t("op.formSubtitle", operationId);
-        };
+        String subtitle;
+        if ("merge".equals(operationId)) {
+            subtitle = I18n.t("op.merge.formSubtitle");
+        } else if ("build".equals(operationId)) {
+            subtitle = I18n.t("op.build.formSubtitle");
+        } else if ("refactor".equals(operationId)) {
+            subtitle = I18n.t("op.refactor.formSubtitle");
+        } else if ("protect".equals(operationId)) {
+            subtitle = I18n.t("op.protect.formSubtitle");
+        } else {
+            subtitle = I18n.t("op.formSubtitle", operationId);
+        }
         Card form = new Card(I18n.t("op.formTitle"), subtitle);
         VBox body = form.getBody();
 
@@ -361,7 +366,7 @@ public final class OperationFxView extends VBox {
     }
 
     private ListCell<Integer> protectDexLevelCell() {
-        return new ListCell<>() {
+        return new ListCell<Integer>() {
             @Override
             protected void updateItem(Integer value, boolean empty) {
                 super.updateItem(value, empty);
@@ -369,14 +374,20 @@ public final class OperationFxView extends VBox {
                     setText(null);
                     return;
                 }
-                String key = switch (value) {
-                    case 0 -> "op.protect.dexOff";
-                    case 1 -> "op.protect.dexBasic";
-                    case 2 -> "op.protect.dexNormal";
-                    case 3 -> "op.protect.dexHigh";
-                    case 4 -> "op.protect.dexMax";
-                    default -> Integer.toString(value);
-                };
+                String key;
+                if (value == 0) {
+                    key = "op.protect.dexOff";
+                } else if (value == 1) {
+                    key = "op.protect.dexBasic";
+                } else if (value == 2) {
+                    key = "op.protect.dexNormal";
+                } else if (value == 3) {
+                    key = "op.protect.dexHigh";
+                } else if (value == 4) {
+                    key = "op.protect.dexMax";
+                } else {
+                    key = Integer.toString(value);
+                }
                 setText(I18n.t(key));
             }
         };
@@ -536,7 +547,7 @@ public final class OperationFxView extends VBox {
     }
 
     private ListCell<String> buildTypeCell() {
-        return new ListCell<>() {
+        return new ListCell<String>() {
             @Override
             protected void updateItem(String value, boolean empty) {
                 super.updateItem(value, empty);
@@ -784,7 +795,7 @@ public final class OperationFxView extends VBox {
     }
 
     private void prefill() {
-        if (inputField.getText() == null || inputField.getText().isBlank()) {
+        if (inputField.getText() == null || inputField.getText().trim().isEmpty()) {
             File input = state.getCurrentInput();
             if (input != null && !"build".equals(operationId)) {
                 inputField.setText(input.getAbsolutePath());
@@ -792,7 +803,7 @@ public final class OperationFxView extends VBox {
         }
         File output = state.getCurrentOutput();
         if (output != null && (outputField.getText() == null
-                || outputField.getText().isBlank())) {
+                || outputField.getText().trim().isEmpty())) {
             outputField.setText(output.getAbsolutePath());
         }
     }
@@ -829,10 +840,12 @@ public final class OperationFxView extends VBox {
             }
         }
 
-        if (operation instanceof LegacyOptionsOperation legacy) {
+        if (operation instanceof LegacyOptionsOperation) {
+            LegacyOptionsOperation legacy = (LegacyOptionsOperation) operation;
             legacy.getOptions().inputFile = input;
             legacy.getOptions().outputFile = output;
-            if (legacy.getOptions() instanceof MergerOptions merger) {
+            if (legacy.getOptions() instanceof MergerOptions) {
+                MergerOptions merger = (MergerOptions) legacy.getOptions();
                 String resourceDir = mergeResourceDirField.getText().trim();
                 merger.resDirName = resourceDir.isEmpty() ? null : resourceDir;
                 merger.extractNativeLibs = mergeExtractNativeLibs.getValue();
@@ -841,7 +854,8 @@ public final class OperationFxView extends VBox {
                 merger.validateModules = mergeValidateModules.isSelected();
                 merger.validateResDir = mergeValidateResDir.isSelected();
             }
-            if (legacy.getOptions() instanceof BuildOptions build) {
+            if (legacy.getOptions() instanceof BuildOptions) {
+                BuildOptions build = (BuildOptions) legacy.getOptions();
                 String type = buildTypeSelector.getValue();
                 build.type = "auto".equals(type) ? null : type;
                 String resourceDir = buildResourceDirField.getText().trim();
@@ -858,7 +872,8 @@ public final class OperationFxView extends VBox {
                 build.noCache = buildNoCache.isSelected();
                 build.validateResDir = buildValidateResDir.isSelected();
             }
-            if (legacy.getOptions() instanceof ProtectorOptions protector) {
+            if (legacy.getOptions() instanceof ProtectorOptions) {
+                ProtectorOptions protector = (ProtectorOptions) legacy.getOptions();
                 protector.keepTypes.clear();
                 String keepTypes = protectKeepTypesField.getText().trim();
                 if (keepTypes.isEmpty()) {
@@ -881,7 +896,8 @@ public final class OperationFxView extends VBox {
                 protector.confuse_zip = protectConfuseZip.isSelected();
                 protector.force = protectForce.isSelected();
             }
-            if (legacy.getOptions() instanceof RefactorOptions refactor) {
+            if (legacy.getOptions() instanceof RefactorOptions) {
+                RefactorOptions refactor = (RefactorOptions) legacy.getOptions();
                 refactor.publicXml = readFile(refactorPublicXmlField);
                 refactor.fixTypeNames = refactorFixTypes.isSelected();
                 refactor.cleanMeta = refactorCleanMeta.isSelected();
@@ -925,9 +941,11 @@ public final class OperationFxView extends VBox {
                     runButton.setDisable(false);
                     state.setBusy(false);
                     progress.finish(success);
-                    if (success && operation instanceof LegacyOptionsOperation legacy
-                            && legacy.getOptions().outputFile != null) {
-                        state.setCurrentOutput(legacy.getOptions().outputFile);
+                    if (success && operation instanceof LegacyOptionsOperation) {
+                        LegacyOptionsOperation legacy = (LegacyOptionsOperation) operation;
+                        if (legacy.getOptions().outputFile != null) {
+                            state.setCurrentOutput(legacy.getOptions().outputFile);
+                        }
                     }
                     progress.setDescription(I18n.t(success ? "op.completed" : "op.failed"));
                 }));
@@ -953,24 +971,22 @@ public final class OperationFxView extends VBox {
     }
 
     private String titleFor(String id) {
-        return switch (id.toLowerCase(Locale.ROOT)) {
-            case "build" -> I18n.t("op.title.build");
-            case "merge" -> I18n.t("op.title.merge");
-            case "refactor" -> I18n.t("op.title.refactor");
-            case "protect" -> I18n.t("op.title.protect");
-            case "info" -> I18n.t("op.title.info");
-            default -> operation.getName();
-        };
+        String operationName = id.toLowerCase(Locale.ROOT);
+        if ("build".equals(operationName)) return I18n.t("op.title.build");
+        if ("merge".equals(operationName)) return I18n.t("op.title.merge");
+        if ("refactor".equals(operationName)) return I18n.t("op.title.refactor");
+        if ("protect".equals(operationName)) return I18n.t("op.title.protect");
+        if ("info".equals(operationName)) return I18n.t("op.title.info");
+        return operation.getName();
     }
 
     private String descriptionFor(String id) {
-        return switch (id.toLowerCase(Locale.ROOT)) {
-            case "build" -> I18n.t("op.desc.build");
-            case "merge" -> I18n.t("op.desc.merge");
-            case "refactor" -> I18n.t("op.desc.refactor");
-            case "protect" -> I18n.t("op.desc.protect");
-            case "info" -> I18n.t("op.desc.info");
-            default -> I18n.t("op.desc.default");
-        };
+        String operationName = id.toLowerCase(Locale.ROOT);
+        if ("build".equals(operationName)) return I18n.t("op.desc.build");
+        if ("merge".equals(operationName)) return I18n.t("op.desc.merge");
+        if ("refactor".equals(operationName)) return I18n.t("op.desc.refactor");
+        if ("protect".equals(operationName)) return I18n.t("op.desc.protect");
+        if ("info".equals(operationName)) return I18n.t("op.desc.info");
+        return I18n.t("op.desc.default");
     }
 }

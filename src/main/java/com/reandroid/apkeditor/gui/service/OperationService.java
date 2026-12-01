@@ -42,10 +42,11 @@ public final class OperationService {
             logService.error(I18n.t("op.error.notRegistered", id));
             return false;
         }
-        if (!(operation instanceof LegacyOptionsOperation legacy)) {
+        if (!(operation instanceof LegacyOptionsOperation)) {
             logService.error(I18n.t("op.error.unsupportedAdapter", id));
             return false;
         }
+        LegacyOptionsOperation legacy = (LegacyOptionsOperation) operation;
         if (input != null) {
             legacy.getOptions().inputFile = input;
         }
@@ -85,7 +86,7 @@ public final class OperationService {
                     @Override
                     public void onError(String message, Throwable error) {
                         String text = message;
-                        if ((text == null || text.isBlank()) && error != null) {
+                        if ((text == null || text.trim().isEmpty()) && error != null) {
                             text = error.getMessage();
                         }
                         logService.add(LogLevel.ERROR, text == null
@@ -139,7 +140,7 @@ public final class OperationService {
 
     private static String shortMessage(Throwable error) {
         String message = error.getMessage();
-        return message == null || message.isBlank()
+        return message == null || message.trim().isEmpty()
                 ? error.getClass().getSimpleName() : message;
     }
 }

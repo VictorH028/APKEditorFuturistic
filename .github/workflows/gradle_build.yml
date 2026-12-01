@@ -1,4 +1,4 @@
-name: Build JavaFX GUI Jar
+name: Build Java 8 GUI Jar
 
 on:
   push:
@@ -17,36 +17,37 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Set up JDK 21
+      - name: Set up JDK 8 with JavaFX
         uses: actions/setup-java@v6
         with:
-          java-version: '21'
-          distribution: 'temurin'
+          java-version: '8'
+          distribution: 'zulu'
+          java-package: 'jdk+fx'
 
       - uses: gradle/actions/setup-gradle@v6
 
       - name: Build JavaFX GUI jar
         run: |
           chmod +x gradlew
-          ./gradlew clean guiFatJar --no-daemon
-          ls -lh build/libs build/javafx
+          ./gradlew clean guiFatJar fatJar --no-daemon
+          ls -lh build/libs
 
       - name: Install Xvfb
         run: sudo apt-get update && sudo apt-get install -y xvfb
 
-      - name: JavaFX smoke test
+      - name: JavaFX 8 smoke test
         run: xvfb-run -a ./gradlew javafxSmoke --no-daemon
 
       - name: Package GUI artifact
         run: |
-          mkdir -p dist/gui/javafx
+          mkdir -p dist/gui
           cp build/libs/*-gui.jar dist/gui/
-          cp build/javafx/*.jar dist/gui/javafx/
-          ls -lh dist/gui dist/gui/javafx
+          cp build/libs/*-all.jar dist/gui/
+          ls -lh dist/gui
 
       - name: Upload GUI artifact
         uses: actions/upload-artifact@v7
         with:
-          name: APKEDITOR-GUI
+          name: APKEDITOR-JAVA8
           path: dist/gui
           if-no-files-found: error

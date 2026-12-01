@@ -195,7 +195,7 @@ public final class WorkspaceFxView extends javafx.scene.layout.BorderPane {
 
         tree.getStyleClass().add("explorer-tree");
         tree.setShowRoot(true);
-        tree.setCellFactory(view -> new TreeCell<>() {
+        tree.setCellFactory(view -> new TreeCell<FileNode>() {
             @Override
             protected void updateItem(FileNode node, boolean empty) {
                 super.updateItem(node, empty);
@@ -244,8 +244,8 @@ public final class WorkspaceFxView extends javafx.scene.layout.BorderPane {
                 I18n.t("editor.optionsTooltip"), "ghost-button");
         options.setOnAction(event -> {
             Tab tab = editorTabs.getSelectionModel().getSelectedItem();
-            if (tab != null && tab.getContent() instanceof CodeEditor editor) {
-                editor.toggleGutter();
+            if (tab != null && tab.getContent() instanceof CodeEditor) {
+                ((CodeEditor) tab.getContent()).toggleGutter();
             }
         });
         HBox editorActions = new HBox(6, editorSearchBox, copy, options);
@@ -300,30 +300,34 @@ public final class WorkspaceFxView extends javafx.scene.layout.BorderPane {
     private void onWorkspaceTab(String id) {
         setActiveTab(id);
         switch (id) {
-            case TAB_STRUCTURE -> {
+            case TAB_STRUCTURE:
                 if (state.getSelectedFilePath() != null) {
                     selectPath(state.getSelectedFilePath());
                 }
                 setActiveTab(TAB_STRUCTURE);
                 tree.requestFocus();
-            }
-            case TAB_CODE -> {
+                break;
+            case TAB_CODE:
                 if (editorTabs.getSelectionModel().getSelectedItem() == null) {
                     open(new SourceFile("MainActivity.smali", SampleProject.MAIN_ACTIVITY_PATH,
                             SampleProject.mainActivity(), "smali", false), true);
                 } else {
                     editorTabs.requestFocus();
                 }
-            }
-            case TAB_MANIFEST -> openNamed("AndroidManifest.xml");
-            case TAB_RESOURCES -> {
+                break;
+            case TAB_MANIFEST:
+                openNamed("AndroidManifest.xml");
+                break;
+            case TAB_RESOURCES:
                 if (!openNamed("strings.xml") && !openNamed("resources.arsc")) {
                     logs.info(I18n.t("decompile.resourcesNotFound"));
                 }
-            }
-            case TAB_ANALYSIS -> openAnalysisReport();
-            default -> {
-            }
+                break;
+            case TAB_ANALYSIS:
+                openAnalysisReport();
+                break;
+            default:
+                break;
         }
     }
 
@@ -630,11 +634,11 @@ public final class WorkspaceFxView extends javafx.scene.layout.BorderPane {
         if (tab == null) {
             return null;
         }
-        if (tab.getContent() instanceof CodeEditor editor) {
-            return editor.getArea();
+        if (tab.getContent() instanceof CodeEditor) {
+            return ((CodeEditor) tab.getContent()).getArea();
         }
-        if (tab.getContent() instanceof TextArea area) {
-            return area;
+        if (tab.getContent() instanceof TextArea) {
+            return (TextArea) tab.getContent();
         }
         return null;
     }
@@ -648,29 +652,26 @@ public final class WorkspaceFxView extends javafx.scene.layout.BorderPane {
 
     private void openAnalysisReport() {
         ApkAnalysis analysis = state.getAnalysis();
-        String content = """
-                %s
-                =========================================
-                %s: %s
-                %s: %s
-                %s: %s
-                %s: %s
-                %s: %s
-                %s: %s
-                %s: %s
-                %s: %s
-                %s: %s
-                %s: %s
-                %s: %s
-                %s: %s
-
-                %s
-                -----------------------------------------
-                %s: %s
-                %s: APKEditor core
-                %s: %s
-                %s: %s
-                """.formatted(
+        String content = String.format("%s\n"
+                + "=========================================\n"
+                + "%s: %s\n"
+                + "%s: %s\n"
+                + "%s: %s\n"
+                + "%s: %s\n"
+                + "%s: %s\n"
+                + "%s: %s\n"
+                + "%s: %s\n"
+                + "%s: %s\n"
+                + "%s: %s\n"
+                + "%s: %s\n"
+                + "%s: %s\n"
+                + "%s: %s\n\n"
+                + "%s\n"
+                + "-----------------------------------------\n"
+                + "%s: %s\n"
+                + "%s: APKEditor core\n"
+                + "%s: %s\n"
+                + "%s: %s\n",
                 I18n.t("report.title"),
                 I18n.t("report.application"), analysis.getAppName(),
                 I18n.t("report.package"), analysis.getPackageName(),

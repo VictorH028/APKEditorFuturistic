@@ -43,10 +43,11 @@ import javafx.stage.Stage;
 import javafx.util.Duration;
 
 import java.io.File;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.Base64;
+import java.nio.file.Files;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
@@ -276,25 +277,33 @@ public final class MainView extends BorderPane {
         currentRoute = route;
         Node view;
         switch (route) {
-            case DASHBOARD -> view = view("dashboard",
-                    () -> new DashboardFxView(state, this::showRoute));
-            case ANALYZE -> {
+            case DASHBOARD:
+                view = view("dashboard", () -> new DashboardFxView(state, this::showRoute));
+                break;
+            case ANALYZE:
                 view = workspace();
                 ((WorkspaceFxView) view).showAnalysis();
-            }
-            case SMALI_VIEWER -> {
+                break;
+            case SMALI_VIEWER:
                 view = workspace();
                 ((WorkspaceFxView) view).showEditor();
-            }
-            case BUILD, MERGE, REFACTOR, PROTECT -> view = operation(route);
-            case INFORMATION -> view = view("information",
-                    () -> new InformationFxView(state, this::showRoute));
-            case SETTINGS -> view = view("settings",
-                    () -> new SettingsFxView(state, registry));
-            default -> {
+                break;
+            case BUILD:
+            case MERGE:
+            case REFACTOR:
+            case PROTECT:
+                view = operation(route);
+                break;
+            case INFORMATION:
+                view = view("information", () -> new InformationFxView(state, this::showRoute));
+                break;
+            case SETTINGS:
+                view = view("settings", () -> new SettingsFxView(state, registry));
+                break;
+            default:
                 view = workspace();
                 ((WorkspaceFxView) view).showStructure();
-            }
+                break;
         }
         content.getChildren().setAll(view);
         for (Button button : navButtons.values()) {
@@ -412,8 +421,15 @@ public final class MainView extends BorderPane {
             return;
         }
         String css = FxTheme.renderCss(state.getThemeName(), CSS_TEMPLATE);
-        String stylesheet = "data:text/css;base64," + Base64.getEncoder()
-                .encodeToString(css.getBytes(StandardCharsets.UTF_8));
+        String stylesheet;
+        try {
+            File cssFile = File.createTempFile("apkeditor-theme-", ".css");
+            cssFile.deleteOnExit();
+            Files.write(cssFile.toPath(), css.getBytes(StandardCharsets.UTF_8));
+            stylesheet = cssFile.toURI().toString();
+        } catch (IOException error) {
+            throw new IllegalStateException("Unable to write the rendered theme stylesheet", error);
+        }
         if (appliedStylesheet != null) {
             scene.getStylesheets().remove(appliedStylesheet);
         }
@@ -426,10 +442,20 @@ public final class MainView extends BorderPane {
             if (input == null) {
                 return "";
             }
-            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
+            return new String(readAll(input), StandardCharsets.UTF_8);
         } catch (IOException error) {
             return "";
         }
+    }
+
+    private static byte[] readAll(InputStream input) throws IOException {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        byte[] buffer = new byte[4096];
+        int count;
+        while ((count = input.read(buffer)) != -1) {
+            output.write(buffer, 0, count);
+        }
+        return output.toByteArray();
     }
 
     private void applyLanguage() {
@@ -546,7 +572,7 @@ public final class MainView extends BorderPane {
 
     private String shortMessage(Throwable error) {
         String message = error.getMessage();
-        return message == null || message.isBlank()
+        return message == null || message.trim().isEmpty()
                 ? error.getClass().getSimpleName() : message;
     }
 }

@@ -82,18 +82,16 @@ public final class ProgressPane extends Card {
         }
         Label chip = stepLabels.get(index);
         chip.getStyleClass().removeAll(COLOR_CLASSES);
-        chip.getStyleClass().add(switch (status) {
-            case COMPLETED -> "text-success";
-            case ACTIVE -> "text-primary-bright";
-            default -> "text-muted";
-        });
+        String textClass = status == StepStatus.COMPLETED
+                ? "text-success"
+                : status == StepStatus.ACTIVE ? "text-primary-bright" : "text-muted";
+        chip.getStyleClass().add(textClass);
         SVGPath path = stepPaths.get(index);
         path.getStyleClass().removeAll("icon-success", "icon-primary", "icon-muted");
-        path.getStyleClass().add(switch (status) {
-            case COMPLETED -> "icon-success";
-            case ACTIVE -> "icon-primary";
-            default -> "icon-muted";
-        });
+        String iconClass = status == StepStatus.COMPLETED
+                ? "icon-success"
+                : status == StepStatus.ACTIVE ? "icon-primary" : "icon-muted";
+        path.getStyleClass().add(iconClass);
         Icons.setContent(path, status == StepStatus.COMPLETED ? "check-circle" : "circle");
     }
 
