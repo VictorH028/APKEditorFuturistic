@@ -304,6 +304,11 @@ paths, and delegates execution to `OperationService`. Progress steps are
 `Preparing -> Running -> Finishing`; logs and errors are appended to the shared
 `LogService`.
 
+The Refactor form supports automatic resource renaming or names mapped from an
+optional `public.xml`, plus the `-fix-types`, `-clean-meta`, and `-f` options.
+When no output path is supplied, the engine generates a sibling file ending in
+`_refactored.apk`.
+
 ## 15. Limitations
 
 - Editor edits are in-memory only.
