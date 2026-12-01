@@ -199,7 +199,9 @@ public final class WorkspaceFxView extends javafx.scene.layout.BorderPane {
             @Override
             protected void updateItem(FileNode node, boolean empty) {
                 super.updateItem(node, empty);
-                getStyleClass().removeIf(style -> style.startsWith("tree-"));
+                // "tree-cell" enables the CSS colors; removing it leaves the text dark by default.
+                getStyleClass().removeIf(style ->
+                        style.startsWith("tree-") && !style.equals("tree-cell"));
                 if (empty || node == null) {
                     setText(null);
                     setGraphic(null);
