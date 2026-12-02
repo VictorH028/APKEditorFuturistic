@@ -2,6 +2,11 @@ package com.reandroid.apkeditor.gui.service;
 
 import com.reandroid.apkeditor.gui.model.FileNode;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+
 /**
  * Estructura de ejemplo usada cuando no hay un APK cargado. Todos los
  * documentos son reales para el editor y el explorador, no imágenes.
@@ -102,255 +107,52 @@ public final class SampleProject {
     }
 
     public static String mainActivity() {
-        return """
-                .class public Lcom/example/myapp/MainActivity;
-                .super Landroidx/appcompat/app/AppCompatActivity;
-                .source "MainActivity.java"
-
-                # direct methods
-                .method public constructor <init>()V
-                    .locals 0
-
-                    .line 12
-                    invoke-direct {p0}, Landroidx/appcompat/app/AppCompatActivity;-><init>()V
-
-                    return-void
-                .end method
-
-                # virtual methods
-                .method protected onCreate(Landroid/os/Bundle;)V
-                    .locals 3
-
-                    .line 18
-                    invoke-super {p0, p1}, Landroidx/appcompat/app/AppCompatActivity;->onCreate(Landroid/os/Bundle;)V
-
-                    .line 19
-                    const v0, 0x7f0b001c
-
-                    .line 20
-                    invoke-virtual {p0, v0}, Lcom/example/myapp/MainActivity;->setContentView(I)V
-
-                    .line 22
-                    new-instance v0, Landroid/content/Intent;
-
-                    .line 23
-                    const-class v1, Lcom/example/myapp/Utils;
-
-                    .line 24
-                    invoke-direct {v0, p0, v1}, Landroid/content/Intent;-><init>(Landroid/content/Context;Ljava/lang/Class;)V
-
-                    .line 25
-                    invoke-virtual {p0, v0}, Lcom/example/myapp/MainActivity;->startActivity(Landroid/content/Intent;)V
-
-                    .line 27
-                    const-string v2, "APKEditor :: workspace ready"
-
-                    .line 28
-                    invoke-static {v2}, Lcom/example/myapp/Utils;->log(Ljava/lang/String;)V
-
-                    return-void
-                .end method
-
-                .method private loadPreferences()V
-                    .locals 4
-
-                    const-string v0, "preferences"
-
-                    .line 34
-                    const/4 v1, 0x0
-
-                    invoke-virtual {p0, v0, v1}, Lcom/example/myapp/MainActivity;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
-
-                    move-result-object v0
-
-                    const-string v1, "first_run"
-
-                    const/4 v2, 0x1
-
-                    invoke-interface {v0, v1, v2}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
-
-                    move-result v0
-
-                    if-eqz v0, :cond_ready
-
-                    invoke-direct {p0}, Lcom/example/myapp/MainActivity;->showWelcome()V
-
-                    :cond_ready
-                    return-void
-                .end method
-                """;
+        return readSample("mainActivity.txt");
     }
 
     private static String utils() {
-        return """
-                .class public final Lcom/example/myapp/Utils;
-                .super Ljava/lang/Object;
-                .source "Utils.java"
-
-                .field private static final TAG:Ljava/lang/String; = "MyApplication"
-
-                .method public static log(Ljava/lang/String;)V
-                    .locals 1
-
-                    const-string v0, "MyApplication"
-
-                    invoke-static {v0, p0}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
-
-                    return-void
-                .end method
-
-                .method public static md5(Ljava/lang/String;)Ljava/lang/String;
-                    .locals 3
-
-                    const-string v0, "MD5"
-
-                    invoke-static {v0}, Ljava/security/MessageDigest;->getInstance(Ljava/lang/String;)Ljava/security/MessageDigest;
-
-                    move-result-object v0
-
-                    sget-object v1, Ljava/nio/charset/StandardCharsets;->UTF_8:Ljava/nio/charset/Charset;
-
-                    invoke-virtual {p0, v1}, Ljava/lang/String;->getBytes(Ljava/nio/charset/Charset;)[B
-
-                    move-result-object v1
-
-                    invoke-virtual {v0, v1}, Ljava/security/MessageDigest;->digest([B)[B
-
-                    move-result-object v0
-
-                    const/16 v1, 0x10
-
-                    invoke-static {v0, v1}, Landroid/util/Base64;->encodeToString([BI)Ljava/lang/String;
-
-                    move-result-object v0
-
-                    return-object v0
-                .end method
-                """;
+        return readSample("utils.txt");
     }
 
     private static String buildConfig() {
-        return """
-                .class public final Lcom/example/myapp/BuildConfig;
-                .super Ljava/lang/Object;
-                .source "BuildConfig.java"
-
-                .field public static final APPLICATION_ID:Ljava/lang/String; = "com.example.myapp"
-
-                .field public static final BUILD_TYPE:Ljava/lang/String; = "debug"
-
-                .field public static final DEBUG:Z = true
-
-                .field public static final VERSION_CODE:I = 0x1
-
-                .field public static final VERSION_NAME:Ljava/lang/String; = "1.0.0"
-
-                .method public constructor <init>()V
-                    .locals 0
-
-                    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
-
-                    return-void
-                .end method
-                """;
+        return readSample("buildConfig.txt");
     }
 
     private static String networkClient() {
-        return """
-                .class public Lcom/example/myapp/NetworkClient;
-                .super Ljava/lang/Object;
-                .source "NetworkClient.java"
-
-                .field private final baseUrl:Ljava/lang/String;
-
-                .method public constructor <init>(Ljava/lang/String;)V
-                    .locals 0
-
-                    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
-
-                    iput-object p1, p0, Lcom/example/myapp/NetworkClient;->baseUrl:Ljava/lang/String;
-
-                    return-void
-                .end method
-                """;
+        return readSample("networkClient.txt");
     }
 
     private static String activityLayout() {
-        return """
-                <?xml version="1.0" encoding="utf-8"?>
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    xmlns:android="http://schemas.android.com/apk/res/android"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="@color/background">
-
-                    <TextView
-                        android:id="@+id/title"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/app_name"
-                        android:textColor="@color/text_primary"
-                        android:textSize="24sp" />
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-                """;
+        return readSample("activityLayout.txt");
     }
 
     private static String stringsXml() {
-        return """
-                <?xml version="1.0" encoding="utf-8"?>
-                <resources>
-                    <string name="app_name">MyApplication</string>
-                    <string name="welcome">Welcome to APKEditor</string>
-                    <string name="status_ready">Sistema listo</string>
-                </resources>
-                """;
+        return readSample("stringsXml.txt");
     }
 
     private static String colorsXml() {
-        return """
-                <?xml version="1.0" encoding="utf-8"?>
-                <resources>
-                    <color name="background">#020B18</color>
-                    <color name="primary">#00BFFF</color>
-                    <color name="text_primary">#E6F4FF</color>
-                </resources>
-                """;
+        return readSample("colorsXml.txt");
     }
 
     private static String manifestXml() {
-        return """
-                <?xml version="1.0" encoding="utf-8"?>
-                <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-                    package="com.example.myapp"
-                    android:versionCode="1"
-                    android:versionName="1.0.0">
+        return readSample("manifestXml.txt");
+    }
 
-                    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
-
-                    <uses-permission android:name="android.permission.INTERNET" />
-                    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-
-                    <application
-                        android:allowBackup="true"
-                        android:label="@string/app_name"
-                        android:supportsRtl="true"
-                        android:theme="@style/Theme.MyApplication">
-
-                        <activity
-                            android:name=".MainActivity"
-                            android:exported="true">
-                            <intent-filter>
-                                <action android:name="android.intent.action.MAIN" />
-                                <category android:name="android.intent.category.LAUNCHER" />
-                            </intent-filter>
-                        </activity>
-
-                        <service android:name=".SyncService" />
-                        <receiver android:name=".BootReceiver" />
-
-                    </application>
-                </manifest>
-                """;
+    private static String readSample(String name) {
+        String resource = "/sample-project/" + name;
+        try (InputStream input = SampleProject.class.getResourceAsStream(resource)) {
+            if (input == null) {
+                throw new IllegalStateException("Missing demo resource: " + resource);
+            }
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            byte[] buffer = new byte[4096];
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                output.write(buffer, 0, count);
+            }
+            return new String(output.toByteArray(), StandardCharsets.UTF_8);
+        } catch (IOException error) {
+            throw new IllegalStateException("Unable to read demo resource: " + resource, error);
+        }
     }
 }

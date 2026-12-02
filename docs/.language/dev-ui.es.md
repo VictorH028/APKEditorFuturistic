@@ -1,11 +1,7 @@
 # APKEDITOR UI
 
 <p>
-<<<<<<< HEAD
-  <a href="./apkeditor-ui.md">Español</a> | <a href="https://github.com/VictorH028/APKEditorFuturistic/blob/master/docs/dev-ui.md">English</a>
-=======
-  <a href="../dev-ui.md">English</a> | <a href="./dev-ui.es.md">Español</a>
->>>>>>> job-work
+  <a href="./dev-ui.es.md">Español</a> | <a href="../dev-ui.md">English</a>
 </p>
 
 Documentación de la interfaz gráfica de APKEditor.
@@ -29,9 +25,11 @@ La interfaz no reimplementa el motor. Las vistas sólo preparan los datos y
 
 ## 2. Requisitos
 
-- **JDK 21**.
+- **JDK 8 con JavaFX 8** (el JDK debe incluir `jre/lib/ext/jfxrt.jar`).
 - Gradle Wrapper incluido en el repositorio (`gradlew`).
-- Acceso a red en la primera compilación: Gradle descarga OpenJFX 21.0.13 desde Maven Central.
+- Un JDK Java 8 x64 para Linux con JavaFX 8, como Azul Zulu JDK FX, para compilar la GUI.
+- Runtimes JavaFX 8 para Windows x86/x64, Linux x86/x64/ARM64 y macOS x64/ARM64 para generar el jar universal. CI los descarga automáticamente.
+- Un JRE Java 8 estándar puede ejecutar el jar en las arquitecturas compatibles de Windows, Linux y macOS; JavaFX no necesita estar instalado.
 - Los archivos de `libs/`:
   - `ARSCLib.jar`
   - `smali.jar`
@@ -39,6 +37,7 @@ La interfaz no reimplementa el motor. Las vistas sólo preparan los datos y
 - Un servidor gráfico X11:
   - En escritorio Linux: Xorg/Wayland con XWayland.
   - En Termux: VNC (`Xvnc`) o `Termux:X11`, o el Xvfb que arranca `proot-run.sh`.
+- En macOS o Windows: una sesión de escritorio con pantalla gráfica nativa.
 
 No hace falta instalar Android SDK para ejecutar la interfaz.
 
@@ -48,7 +47,7 @@ Desde la raíz del proyecto:
 
 ```bash
 sh gradlew compileJava --offline
-sh gradlew javafxClasses
+sh gradlew javafxClasses --offline
 ```
 
 Build completo sin tests:
@@ -57,14 +56,32 @@ Build completo sin tests:
 sh gradlew build -x test --offline
 ```
 
-Jar ejecutable de la interfaz JavaFX (Gradle descarga OpenJFX en la primera compilación):
+Jar ejecutable de la interfaz JavaFX:
 
 ```bash
-sh gradlew guiFatJar
+sh gradlew guiFatJar \
+  -PjavafxWindowsRuntimeJar=/ruta/a/windows/jfxrt.jar \
+  -PjavafxWindowsNativeDir=/ruta/a/windows/native \
+  -PjavafxLinuxX86RuntimeJar=/ruta/a/linux-x86/jfxrt.jar \
+  -PjavafxLinuxX86NativeDir=/ruta/a/linux-x86/native \
+  -PjavafxWindowsX86RuntimeJar=/ruta/a/windows-x86/jfxrt.jar \
+  -PjavafxWindowsX86NativeDir=/ruta/a/windows-x86/native \
+  -PjavafxLinuxArm64RuntimeJar=/ruta/a/linux-arm64/jfxrt.jar \
+  -PjavafxLinuxArm64NativeDir=/ruta/a/linux-arm64/native \
+  -PjavafxMacX64RuntimeJar=/ruta/a/macos-x64/jfxrt.jar \
+  -PjavafxMacX64NativeDir=/ruta/a/macos-x64/native \
+  -PjavafxMacArm64RuntimeJar=/ruta/a/macos-arm64/jfxrt.jar \
+  -PjavafxMacArm64NativeDir=/ruta/a/macos-arm64/native
 ```
 
-Tras la primera resolución, puedes añadir `--offline` para reutilizar los
-artefactos de Maven en caché.
+Esto prepara el runtime JavaFX de Linux en `build/javafx/` e incluye runtimes
+JavaFX 8 para Windows x86/x64, Linux x86/x64/ARM64 y macOS x64/ARM64 en el jar
+universal. Los nativos cubren el uso actual de controls/graphics; no incluyen
+JavaFX WebView ni media.
+
+El workflow descarga automáticamente los runtimes necesarios. Para una
+compilación local, proporciona los jars runtime y los nativos controls/graphics
+mediante las propiedades del comando anterior.
 
 Fat jar sólo para el CLI:
 
@@ -79,11 +96,18 @@ build/classes/java/main/                  clases CLI + compartidas
 build/classes/java/javafx/                clases de la UI JavaFX
 build/resources/main/                     recursos compartidos
 build/resources/javafx/                   styles/app.css
-build/javafx/                             módulos de JavaFX descargados
+build/javafx/jfxrt.jar                    clases JavaFX 8 preparadas
+build/javafx/native/                      bibliotecas nativas JavaFX 8
+build/javafx/licenses/                    licencias y avisos de JavaFX incluido
 build/libs/APKEditor-1.4.9.jar            jar regular (CLI)
 build/libs/APKEditor-1.4.9-all.jar        fat jar del CLI
-build/libs/APKEditor-1.4.9-gui.jar        jar de la GUI JavaFX
+build/libs/APKEditor-1.4.9-gui.jar        jar autónomo para Windows/Linux/macOS compatibles
 ```
+
+El artefacto descargable de CI contiene un único jar autónomo para las
+arquitecturas compatibles de Windows, Linux y macOS indicadas arriba. La
+carpeta JavaFX preparada y los jars del CLI no son necesarios para iniciarlo.
+El JRE Java 8 no está incluido.
 
 > Usa `sh gradlew` si `./gradlew` falla con `permission denied`.
 
@@ -91,14 +115,22 @@ build/libs/APKEditor-1.4.9-gui.jar        jar de la GUI JavaFX
 
 ### 4.1 JAR
 
-El jar de la GUI incluye la app y las clases compartidas/del motor, pero **no** el
-runtime de JavaFX. `guiFatJar` copia los módulos descargados a `build/javafx`;
-añádelos con `--module-path`:
+Después de ejecutar `guiFatJar`, inicia la app desde la raíz del proyecto con
+un JRE Java 8 estándar:
 
 ```bash
-java --module-path build/javafx --add-modules javafx.controls \
-  -jar build/libs/APKEditor-1.4.9-gui.jar
+java -jar build/libs/APKEditor-1.4.9-gui.jar
 ```
+
+El mismo jar y comando funcionan en las arquitecturas compatibles de Windows,
+Linux y macOS indicadas arriba. El JRE no se incluye y se requiere una sesión
+de escritorio con pantalla gráfica. En Linux también se necesitan las
+bibliotecas de sistema GTK/X11.
+
+> **Aviso de memoria:** Evita abrir o procesar APKs/proyectos grandes con un
+> JRE Java 8 de 32 bits. Su límite de heap y de espacio de direcciones es mucho
+> menor, por lo que la app puede quedarse sin memoria aunque el equipo tenga
+> más RAM. Usa un JRE de 64 bits para trabajos grandes.
 
 ### 4.2 Ejecución de desarrollo (glibc Linux)
 
@@ -106,13 +138,12 @@ java --module-path build/javafx --add-modules javafx.controls \
 sh gradlew javafxRun
 ```
 
-`javafxRun` resuelve los módulos JavaFX de Maven, compila el source set y lanza
-`com.reandroid.apkeditor.javafx.JavaFXApplication` con el module path de JavaFX.
+`javafxRun` compila el source set con JavaFX 8 del JDK seleccionado y lanza
+`com.reandroid.apkeditor.javafx.JavaFXApplication`.
 
 ### 4.3 Termux (proot)
 
-En Termux los binarios de OpenJFX necesitan glibc, así que ejecuta dentro de
-Debian `proot`:
+En Termux, instala un JDK 8 con JavaFX 8 dentro de Debian `proot` y ejecuta:
 
 ```bash
 bash proot-run.sh
@@ -125,10 +156,10 @@ bash proot-run.sh --smoke-test
 ```
 
 Valores por defecto: `JFX_BASE=$HOME/javaFX`, `ROOTFS=$JFX_BASE/debian-trixie`,
-`START_XVFB=1`. Ejecuta `javafxClasses` + `javafxRuntime` (descarga y copia a
-`build/javafx`), monta ese directorio como `/jfx-modules` y usa
-`--module-path /jfx-modules`. Sobrescríbelos con variables de entorno y usa
-`SKIP_BUILD=1` para omitir la compilación de Gradle.
+`JAVA_HOME_IN_ROOTFS=/opt/zulu8fx` y `START_XVFB=1`. El script compila y ejecuta
+con ese JDK Java 8/JavaFX 8 dentro del rootfs. Sobrescribe `JAVA_HOME_IN_ROOTFS`
+o `JAVA_BIN` si usas otra instalación; usa `SKIP_BUILD=1` para omitir la
+compilación de Gradle.
 
 Para un display ya existente (VNC/Termux:X11):
 
@@ -264,8 +295,9 @@ gutter de números de línea de sólo lectura.
 `src/javafx/resources/styles/app.css` es una **plantilla**. Usa tokens como
 `-fx-apx-bg`, `-fx-apx-surface`, `-fx-apx-primary`, `-fx-apx-border`,
 `-fx-apx-text`, etc. `FxTheme.renderCss(name, template)` los sustituye por la
-paleta y `MainView` inyecta el resultado como hoja de estilos
-`data:text/css;base64,...`.
+paleta y `MainView` guarda el CSS renderizado en un archivo temporal y lo carga
+como hoja de estilos. JavaFX 8 no admite aquí la URL de datos CSS usada por las
+versiones más recientes.
 
 Usa `derive(<color>, <pct>)` en la plantilla para glows y variantes translúcidas,
 de modo que los cuatro temas sigan siendo coherentes.
@@ -276,6 +308,8 @@ de modo que los cuatro temas sigan siendo coherentes.
 - Cadenas: `src/main/resources/i18n/messages.properties` (inglés) y
   `messages_es.properties` (español).
 - Cada clave debe existir en ambos archivos; `I18n` devuelve la clave cruda si falta.
+- `I18n` carga los archivos de propiedades como UTF-8 para conservar los
+  caracteres acentuados en Java 8.
 - El selector de la barra superior actualiza `AppState`; `MainView` limpia cachés y reconstruye.
 
 ## 12. Iconos
@@ -314,6 +348,11 @@ rutas de entrada/salida y delega la ejecución en `OperationService`. Los pasos 
 progreso son `Preparing -> Running -> Finishing`; los logs y errores se añaden al
 `LogService` compartido.
 
+El formulario Refactor admite el renombrado automático de recursos o nombres
+asignados mediante un `public.xml` opcional, además de las opciones
+`-fix-types`, `-clean-meta` y `-f`. Si no se indica una ruta de salida, el motor
+genera un archivo hermano terminado en `_refactored.apk`.
+
 ## 15. Limitaciones
 
 - Las ediciones del editor son sólo en memoria.
@@ -326,9 +365,10 @@ progreso son `Preparing -> Running -> Finishing`; los logs y errores se añaden 
 
 ## 16. Solución de problemas
 
-- **Falla la resolución de JavaFX**: ejecuta `sh gradlew javafxRuntime` con red
-  una vez; después puedes usar `--offline`.
+- **No se encuentran las clases JavaFX**: compila con un JDK 8 que incluya
+  JavaFX 8 y proporcione `jre/lib/ext/jfxrt.jar`.
 - **`Permission denied` en `./gradlew`**: usa `sh gradlew`.
 - **`Unable to open DISPLAY`**: arranca Xvfb/VNC o usa `bash proot-run.sh`.
-- **`guiFatJar` compila pero el jar no arranca**: añade
-  `--module-path build/javafx --add-modules javafx.controls`.
+- **`guiFatJar` compila pero el jar no arranca**: comprueba que el comando
+  `java` pertenece a un JRE Java 8 con una arquitectura incluida y que haya una
+  sesión de escritorio con pantalla gráfica.

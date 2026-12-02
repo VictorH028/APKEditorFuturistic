@@ -44,7 +44,7 @@ public final class ApplicationInfoCard extends Card {
     private void set(String key, String value) {
         Label label = values.get(key);
         if (label != null) {
-            label.setText(value == null || value.isBlank() ? "—" : value);
+            label.setText(value == null || value.trim().isEmpty() ? "—" : value);
         }
     }
 }

@@ -1,61 +1,75 @@
 <p align="center">
-<<<<<<< HEAD
-  <a href="./README.es.md">Español</a> | <a href="https://github.com/VictorH028/APKEditorFuturistic/blob/master/README.md">English</a>
-</p>
-
-<p align="center">
-=======
->>>>>>> job-work
   <b>APKEditor Futuristic - Interfaz</b>
 </p>
 
 <p align="center">
-  <a href="./docs/.language/README.es.md">Español</a> | <a href="./README.md">English</a>
+  <a href="./README.es.md">Español</a> | <a href="../../README.md">English</a>
 </p>
 
 
 ## Descripción
 
-<<<<<<< HEAD
-APKEditor Futuristic es una interfaz gráfica moderna que envuelve el motor original de [APKEditor](https://github.com/REAndroid/APKEditor).
-
-## Objetivo final
-
-![ui_last](https://github.com/VictorH028/APKEditorFuturistic/blob/master/.img/ui_last.png)
-=======
-APKEditor Futuristic es una interfaz nativa JavaFX para el motor original
+APKEditor Futuristic es una interfaz nativa JavaFX para el motor original de
 [APKEditor](https://github.com/REAndroid/APKEditor). La interfaz reutiliza el
 motor y sus operaciones; ya no incluye una UI Swing.
 
 ## Objetivo final
 
 ![ui_last](../../.img/ui_last.png)
->>>>>>> job-work
 
 > [!WARNING]
 > Trabajo en progreso.
 
 ## Compilación
 
-Jar de la interfaz JavaFX (Gradle descarga OpenJFX 21.0.13 en la primera compilación):
+El proyecto está dirigido a Java 8. Para compilar la interfaz gráfica se
+necesita un JDK 8 que incluya JavaFX 8 (por ejemplo, Azul Zulu JDK FX):
 
 ```bash
-sh gradlew guiFatJar
+sh gradlew guiFatJar \
+  -PjavafxWindowsRuntimeJar=/ruta/a/windows/jfxrt.jar \
+  -PjavafxWindowsNativeDir=/ruta/a/windows/native \
+  -PjavafxLinuxX86RuntimeJar=/ruta/a/linux-x86/jfxrt.jar \
+  -PjavafxLinuxX86NativeDir=/ruta/a/linux-x86/native \
+  -PjavafxWindowsX86RuntimeJar=/ruta/a/windows-x86/jfxrt.jar \
+  -PjavafxWindowsX86NativeDir=/ruta/a/windows-x86/native \
+  -PjavafxLinuxArm64RuntimeJar=/ruta/a/linux-arm64/jfxrt.jar \
+  -PjavafxLinuxArm64NativeDir=/ruta/a/linux-arm64/native \
+  -PjavafxMacX64RuntimeJar=/ruta/a/macos-x64/jfxrt.jar \
+  -PjavafxMacX64NativeDir=/ruta/a/macos-x64/native \
+  -PjavafxMacArm64RuntimeJar=/ruta/a/macos-arm64/jfxrt.jar \
+  -PjavafxMacArm64NativeDir=/ruta/a/macos-arm64/native
 ```
 
-El jar se genera en:
+El jar de la interfaz y el runtime JavaFX 8 se generan en:
 
 ```text
 build/libs/APKEditor-1.4.9-gui.jar
+build/javafx/jfxrt.jar
+build/javafx/native/
+build/javafx/licenses/
 ```
 
-Incluye la app JavaFX y las clases compartidas/del motor, pero no el runtime de
-JavaFX: `guiFatJar` copia los módulos descargados a `build/javafx`. Ejecútalo con:
+El jar incluye la app, las clases compartidas/del motor y los runtimes JavaFX 8
+para Windows x86/x64, Linux x86/x64/ARM64 y macOS x64/ARM64. Al iniciarse,
+selecciona el runtime correspondiente, por lo que un único jar funciona con un
+JRE Java 8 estándar en esas plataformas. La carpeta `build/javafx/` contiene
+el runtime Linux x64 preparado. GitHub Actions descarga los demás runtimes y
+publica un único jar autónomo de la GUI.
 
 ```bash
-java --module-path build/javafx --add-modules javafx.controls \
-  -jar build/libs/APKEditor-1.4.9-gui.jar
+java -jar build/libs/APKEditor-1.4.9-gui.jar
 ```
+
+> **Aviso de memoria:** Evita abrir o procesar APKs/proyectos grandes con un
+> JRE Java 8 de 32 bits. Su límite de heap y de espacio de direcciones es mucho
+> menor, por lo que la app puede quedarse sin memoria aunque el equipo tenga
+> más RAM. Usa un JRE de 64 bits para trabajos grandes.
+
+Para una compilación universal local, proporciona los jars runtime JavaFX 8 y
+los nativos para todos los destinos mediante las propiedades Gradle mostradas
+arriba. El workflow los descarga automáticamente. Se requiere una sesión de
+escritorio con pantalla gráfica; el JRE no se incluye.
 
 Fat jar solo para el CLI:
 
@@ -83,23 +97,23 @@ sh gradlew javafxRun
 sh gradlew javafxSmoke
 ```
 
-La primera compilación de JavaFX necesita red para descargar los artefactos de
-Maven; después puedes usar `--offline` cuando estén en caché.
+La compilación usa JavaFX 8 del JDK seleccionado, prepara sus clases y
+bibliotecas nativas en `build/javafx` y las incluye en el jar de la GUI.
 
 ## Termux (proot)
 
-Los binarios de OpenJFX están enlazados contra glibc. En Termux, ejecuta la app
-dentro del entorno Debian `proot`:
+En Termux, ejecuta la GUI Java 8 dentro de Debian `proot` con un JDK 8 que
+incluya JavaFX 8 instalado en el rootfs:
 
 ```bash
 bash proot-run.sh
 bash proot-run.sh --smoke-test
 ```
 
-`proot-run.sh` usa `~/javaFX/debian-trixie` como rootfs de Debian, ejecuta Gradle
-para descargar JavaFX y copiarlo a `build/javafx`, y arranca Xvfb salvo
-`START_XVFB=0`. Puedes sobrescribir con `JFX_BASE`, `ROOTFS`, `DISPLAY_NUM` o
-`SKIP_BUILD=1`.
+`proot-run.sh` usa `~/javaFX/debian-trixie` como rootfs de Debian y espera el JDK
+JavaFX en `/opt/zulu8fx` por defecto. Compila y ejecuta la app dentro del rootfs
+y arranca Xvfb salvo que `START_XVFB=0`. Puedes sobrescribir con `JFX_BASE`,
+`ROOTFS`, `JAVA_HOME_IN_ROOTFS`, `JAVA_BIN`, `DISPLAY_NUM` o `SKIP_BUILD=1`.
 
 Para un display VNC/Termux:X11 existente:
 
@@ -123,4 +137,4 @@ La única interfaz gráfica es la UI nativa JavaFX. Incluye cambio de tema en
 caliente, idioma español/inglés, iconos SVG, editor con números de línea, log en
 vivo, progreso y el mismo catálogo de operaciones del motor. El detalle de
 rutas, temas, atajos y limitaciones está en
-[dev-ui](./docs/.language/dev-ui.es.md).
+[dev-ui](./dev-ui.es.md).

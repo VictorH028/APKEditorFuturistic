@@ -11,24 +11,93 @@ application {
 }
 
 java {
-    // Definir la compatibilidad con Java 21
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    // Compilar para el runtime Java 8.
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
 }
 
-// JavaFX se descarga como dependencia de Maven Central. El artefacto lleva
-// un classifier por plataforma (linux, linux-aarch64, win, mac, mac-aarch64).
-def javafxVersion = '21.0.13'
-def osName = System.getProperty('os.name', '').toLowerCase()
-def osArch = System.getProperty('os.arch', '').toLowerCase()
-def javafxPlatform = osName.contains('win')
-        ? 'win'
-        : osName.contains('mac')
-        ? (osArch.contains('aarch64') ? 'mac-aarch64' : 'mac')
-        : (osArch.contains('aarch64') ? 'linux-aarch64' : 'linux')
-
-configurations {
-    javafx
+def javafxRuntimeJar = file("${System.getProperty('java.home')}/lib/ext/jfxrt.jar")
+def javaFxOs = System.getProperty('os.name').toLowerCase(Locale.ROOT)
+def javaFxMac = javaFxOs.contains('mac')
+def javaFxNativeDir = javaFxOs.contains('win')
+        ? file("${System.getProperty('java.home')}/bin")
+        : javaFxMac
+                ? file("${System.getProperty('java.home')}/lib")
+                : file("${System.getProperty('java.home')}/lib/${System.getProperty('os.arch')}")
+def javaFxWindowsRuntimeJar = file(project.findProperty('javafxWindowsRuntimeJar')
+        ?: "${buildDir}/windows-javafx/jfxrt.jar")
+def javaFxWindowsNativeDir = file(project.findProperty('javafxWindowsNativeDir')
+        ?: "${buildDir}/windows-javafx/native")
+def javaFxLinuxX86RuntimeJar = file(project.findProperty('javafxLinuxX86RuntimeJar')
+        ?: "${buildDir}/linux-x86-javafx/jfxrt.jar")
+def javaFxLinuxX86NativeDir = file(project.findProperty('javafxLinuxX86NativeDir')
+        ?: "${buildDir}/linux-x86-javafx/native")
+def javaFxWindowsX86RuntimeJar = file(project.findProperty('javafxWindowsX86RuntimeJar')
+        ?: "${buildDir}/windows-x86-javafx/jfxrt.jar")
+def javaFxWindowsX86NativeDir = file(project.findProperty('javafxWindowsX86NativeDir')
+        ?: "${buildDir}/windows-x86-javafx/native")
+def javaFxLinuxArm64RuntimeJar = file(project.findProperty('javafxLinuxArm64RuntimeJar')
+        ?: "${buildDir}/linux-arm64-javafx/jfxrt.jar")
+def javaFxLinuxArm64NativeDir = file(project.findProperty('javafxLinuxArm64NativeDir')
+        ?: "${buildDir}/linux-arm64-javafx/native")
+def javaFxMacX64RuntimeJar = file(project.findProperty('javafxMacX64RuntimeJar')
+        ?: "${buildDir}/macos-x64-javafx/jfxrt.jar")
+def javaFxMacX64NativeDir = file(project.findProperty('javafxMacX64NativeDir')
+        ?: "${buildDir}/macos-x64-javafx/native")
+def javaFxMacArm64RuntimeJar = file(project.findProperty('javafxMacArm64RuntimeJar')
+        ?: "${buildDir}/macos-arm64-javafx/jfxrt.jar")
+def javaFxMacArm64NativeDir = file(project.findProperty('javafxMacArm64NativeDir')
+        ?: "${buildDir}/macos-arm64-javafx/native")
+def javaFxJavaHome = file(System.getProperty('java.home'))
+def javaFxJdkCandidates = [javaFxJavaHome.parentFile, javaFxJavaHome]
+def javaFxJdkHome = javaFxJdkCandidates.find {
+    new File(it, 'OPENJFX_THIRD_PARTY_README').isFile()
+} ?: javaFxJdkCandidates.find {
+    new File(it, 'LICENSE').isFile()
+} ?: javaFxJavaHome
+def javaFxNativeFiles = fileTree(javaFxNativeDir) {
+    // La GUI no usa WebView ni media; sólo se empaquetan los nativos de controls/graphics.
+    if (javaFxOs.contains('win')) {
+        include 'decora_sse.dll', 'glass.dll', 'javafx_font.dll', 'javafx_iio.dll',
+                'prism_*.dll'
+    } else if (javaFxMac) {
+        include 'libdecora_sse.dylib', 'libglass.dylib', 'libjavafx_font.dylib',
+                'libjavafx_iio.dylib', 'libprism_*.dylib'
+    } else {
+        include 'libdecora_sse.so', 'libglass*.so', 'libjavafx_font*.so',
+                'libjavafx_iio.so', 'libprism_*.so'
+    }
+}
+def javaFxLinuxNativeFiles = fileTree(javaFxNativeDir) {
+    include 'libdecora_sse.so', 'libglass*.so', 'libjavafx_font*.so',
+            'libjavafx_iio.so', 'libprism_*.so'
+}
+def javaFxWindowsNativeFiles = fileTree(javaFxWindowsNativeDir) {
+    include 'decora_sse.dll', 'glass.dll', 'javafx_font.dll', 'javafx_iio.dll',
+            'prism_*.dll'
+}
+def javaFxLinuxX86NativeFiles = fileTree(javaFxLinuxX86NativeDir) {
+    include 'libdecora_sse.so', 'libglass*.so', 'libjavafx_font*.so',
+            'libjavafx_iio.so', 'libprism_*.so'
+}
+def javaFxWindowsX86NativeFiles = fileTree(javaFxWindowsX86NativeDir) {
+    include 'decora_sse.dll', 'glass.dll', 'javafx_font.dll', 'javafx_iio.dll',
+            'prism_*.dll'
+}
+def javaFxLinuxArm64NativeFiles = fileTree(javaFxLinuxArm64NativeDir) {
+    include 'libdecora_sse.so', 'libglass*.so', 'libjavafx_font*.so',
+            'libjavafx_iio.so', 'libprism_*.so'
+}
+def javaFxMacX64NativeFiles = fileTree(javaFxMacX64NativeDir) {
+    include 'libdecora_sse.dylib', 'libglass.dylib', 'libjavafx_font.dylib',
+            'libjavafx_iio.dylib', 'libprism_*.dylib'
+}
+def javaFxMacArm64NativeFiles = fileTree(javaFxMacArm64NativeDir) {
+    include 'libdecora_sse.dylib', 'libglass.dylib', 'libjavafx_font.dylib',
+            'libjavafx_iio.dylib', 'libprism_*.dylib'
+}
+def javaFxLicenseFiles = fileTree(javaFxJdkHome) {
+    include 'ASSEMBLY_EXCEPTION', 'LICENSE', 'OPENJFX_THIRD_PARTY_README', 'THIRD_PARTY_README'
 }
 
 repositories {
@@ -39,9 +108,6 @@ dependencies {
     implementation(files("$rootProject.projectDir/libs/ARSCLib.jar"))
     implementation(files("$rootProject.projectDir/libs/smali.jar"))
     implementation(files("$rootProject.projectDir/libs/JCommand.jar"))
-    javafx("org.openjfx:javafx-base:${javafxVersion}:${javafxPlatform}") { transitive = false }
-    javafx("org.openjfx:javafx-graphics:${javafxVersion}:${javafxPlatform}") { transitive = false }
-    javafx("org.openjfx:javafx-controls:${javafxVersion}:${javafxPlatform}") { transitive = false }
 }
 
 // La interfaz JavaFX vive en un source set separado para que el CLI no
@@ -53,7 +119,16 @@ sourceSets {
     }
 }
 
-sourceSets.javafx.compileClasspath += configurations.javafx
+sourceSets.javafx.compileClasspath += files(javafxRuntimeJar)
+
+tasks.named('compileJavafxJava') {
+    doFirst {
+        if (!javafxRuntimeJar.isFile()) {
+            throw new GradleException(
+                    "JavaFX 8 was not found at ${javafxRuntimeJar}. Use a Java 8 JDK distribution that includes JavaFX.")
+        }
+    }
+}
 
 processResources {
     filesMatching('apkeditor.properties') {
@@ -88,43 +163,167 @@ task fatJar(type: Jar) {
     with jar
 }
 
-// Copia los jars modulares descargados a build/javafx para poder ejecutar el
-// jar de la GUI sin depender de un SDK local.
 tasks.register('javafxRuntime', Sync) {
-    group = 'application'
-    description = 'Copia el runtime de JavaFX descargado a build/javafx'
-    from configurations.javafx
+    group = 'build'
+    description = 'Copia las clases JavaFX 8 y sus bibliotecas nativas a build/javafx'
+
+    from javafxRuntimeJar
     into layout.buildDirectory.dir('javafx')
+    from(javaFxNativeFiles) {
+        into 'native'
+    }
+    from(javaFxLicenseFiles) {
+        into 'licenses'
+    }
+    filePermissions {
+        unix('rw-r--r--')
+    }
+    dirPermissions {
+        unix('rwxr-xr-x')
+    }
+
+    doFirst {
+        if (!javafxRuntimeJar.isFile()) {
+            throw new GradleException(
+                    "JavaFX 8 was not found at ${javafxRuntimeJar}. Use a Java 8 JDK distribution that includes JavaFX.")
+        }
+        if (javaFxNativeFiles.isEmpty()) {
+            throw new GradleException(
+                    "JavaFX 8 native libraries were not found in ${javaFxNativeDir}. Use a JavaFX-enabled JDK.")
+        }
+        if (!new File(javaFxJdkHome, 'LICENSE').isFile()) {
+            throw new GradleException(
+                    "The JavaFX JDK license files were not found in ${javaFxJdkHome}.")
+        }
+    }
 }
 
 task guiFatJar(type: Jar) {
-    dependsOn tasks.named('javafxClasses')
-    dependsOn tasks.named('javafxRuntime')
+    dependsOn tasks.named('javafxClasses'), tasks.named('javafxRuntime')
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     archiveClassifier = 'gui'
 
     manifest {
-        attributes 'Main-Class': 'com.reandroid.apkeditor.javafx.JavaFXApplication'
+        attributes 'Main-Class': 'com.reandroid.apkeditor.javafx.GuiLauncher'
     }
 
-    // La app JavaFX y las clases compartidas; el runtime descargado se copia a
-    // build/javafx y se aporta con --module-path al ejecutar el jar.
     from sourceSets.javafx.output
     from sourceSets.main.output
     from {
         configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
     }
+    from(javafxRuntimeJar) {
+        into 'META-INF/apkeditor/javafx/runtime/linux-x64'
+    }
+    from(javaFxLinuxX86RuntimeJar) {
+        into 'META-INF/apkeditor/javafx/runtime/linux-x86'
+    }
+    from(javaFxWindowsRuntimeJar) {
+        into 'META-INF/apkeditor/javafx/runtime/windows-x64'
+    }
+    from(javaFxWindowsX86RuntimeJar) {
+        into 'META-INF/apkeditor/javafx/runtime/windows-x86'
+    }
+    from(javaFxLinuxArm64RuntimeJar) {
+        into 'META-INF/apkeditor/javafx/runtime/linux-aarch64'
+    }
+    from(javaFxMacX64RuntimeJar) {
+        into 'META-INF/apkeditor/javafx/runtime/macos-x64'
+    }
+    from(javaFxMacArm64RuntimeJar) {
+        into 'META-INF/apkeditor/javafx/runtime/macos-arm64'
+    }
+    from(javaFxLinuxNativeFiles) {
+        into 'META-INF/apkeditor/javafx/native/linux-x64'
+    }
+    from(javaFxLinuxX86NativeFiles) {
+        into 'META-INF/apkeditor/javafx/native/linux-x86'
+    }
+    from(javaFxWindowsNativeFiles) {
+        into 'META-INF/apkeditor/javafx/native/windows-x64'
+    }
+    from(javaFxWindowsX86NativeFiles) {
+        into 'META-INF/apkeditor/javafx/native/windows-x86'
+    }
+    from(javaFxLinuxArm64NativeFiles) {
+        into 'META-INF/apkeditor/javafx/native/linux-aarch64'
+    }
+    from(javaFxMacX64NativeFiles) {
+        into 'META-INF/apkeditor/javafx/native/macos-x64'
+    }
+    from(javaFxMacArm64NativeFiles) {
+        into 'META-INF/apkeditor/javafx/native/macos-arm64'
+    }
+    from(javaFxLicenseFiles) {
+        into 'META-INF/javafx-licenses'
+    }
+
+    doFirst {
+        if (!javaFxOs.contains('linux') || !['amd64', 'x86_64'].contains(
+                System.getProperty('os.arch').toLowerCase(Locale.ROOT))) {
+            throw new GradleException(
+                    "Build the universal GUI jar on 64-bit Linux with a JavaFX 8 JDK.")
+        }
+        if (javaFxLinuxNativeFiles.isEmpty()) {
+            throw new GradleException(
+                    "Linux JavaFX 8 native libraries were not found in ${javaFxNativeDir}.")
+        }
+        if (!javaFxWindowsRuntimeJar.isFile()) {
+            throw new GradleException(
+                    "The Windows JavaFX runtime was not found at ${javaFxWindowsRuntimeJar}.")
+        }
+        if (javaFxWindowsNativeFiles.isEmpty()) {
+            throw new GradleException(
+                    "Windows JavaFX native libraries were not found in ${javaFxWindowsNativeDir}.")
+        }
+        if (!javaFxLinuxX86RuntimeJar.isFile()) {
+            throw new GradleException(
+                    "The Linux x86 JavaFX runtime was not found at ${javaFxLinuxX86RuntimeJar}.")
+        }
+        if (javaFxLinuxX86NativeFiles.isEmpty()) {
+            throw new GradleException(
+                    "Linux x86 JavaFX native libraries were not found in ${javaFxLinuxX86NativeDir}.")
+        }
+        if (!javaFxWindowsX86RuntimeJar.isFile()) {
+            throw new GradleException(
+                    "The Windows x86 JavaFX runtime was not found at ${javaFxWindowsX86RuntimeJar}.")
+        }
+        if (javaFxWindowsX86NativeFiles.isEmpty()) {
+            throw new GradleException(
+                    "Windows x86 JavaFX native libraries were not found in ${javaFxWindowsX86NativeDir}.")
+        }
+        if (!javaFxLinuxArm64RuntimeJar.isFile()) {
+            throw new GradleException(
+                    "The Linux ARM64 JavaFX runtime was not found at ${javaFxLinuxArm64RuntimeJar}.")
+        }
+        if (javaFxLinuxArm64NativeFiles.isEmpty()) {
+            throw new GradleException(
+                    "Linux ARM64 JavaFX native libraries were not found in ${javaFxLinuxArm64NativeDir}.")
+        }
+        if (!javaFxMacX64RuntimeJar.isFile()) {
+            throw new GradleException(
+                    "The macOS x64 JavaFX runtime was not found at ${javaFxMacX64RuntimeJar}.")
+        }
+        if (javaFxMacX64NativeFiles.isEmpty()) {
+            throw new GradleException(
+                    "macOS x64 JavaFX native libraries were not found in ${javaFxMacX64NativeDir}.")
+        }
+        if (!javaFxMacArm64RuntimeJar.isFile()) {
+            throw new GradleException(
+                    "The macOS ARM64 JavaFX runtime was not found at ${javaFxMacArm64RuntimeJar}.")
+        }
+        if (javaFxMacArm64NativeFiles.isEmpty()) {
+            throw new GradleException(
+                    "macOS ARM64 JavaFX native libraries were not found in ${javaFxMacArm64NativeDir}.")
+        }
+    }
 }
 
-// Tareas de la interfaz JavaFX nativa. El runtime se carga por module-path.
+// Tareas de la interfaz JavaFX nativa. JavaFX 8 se carga desde el JDK.
 def configurarJavaFxExec = { JavaExec task ->
     task.dependsOn tasks.named('javafxClasses')
     task.classpath = files(sourceSets.javafx.output, sourceSets.main.runtimeClasspath)
     task.mainClass = 'com.reandroid.apkeditor.javafx.JavaFXApplication'
-    task.jvmArgs = [
-        '--module-path', configurations.javafx.asPath,
-        '--add-modules', 'javafx.controls'
-    ]
 }
 
 tasks.register('javafxRun', JavaExec) {
@@ -138,10 +337,5 @@ tasks.register('javafxSmoke', JavaExec) {
     description = 'Prueba de humo de JavaFX; cierra sola al cargar'
     args '--smoke-test'
     configurarJavaFxExec(it)
-    jvmArgs = [
-        '-Dprism.order=sw',
-        '--module-path', configurations.javafx.asPath,
-        '--add-modules', 'javafx.controls'
-    ]
 }
 

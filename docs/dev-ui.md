@@ -23,9 +23,11 @@ The interface does not reimplement the engine. Views only prepare data, and `gui
 
 ## 2. Requirements
 
-- **JDK 21**.
+- **JDK 8 with JavaFX 8** (the GUI JDK must include `jre/lib/ext/jfxrt.jar`).
 - Gradle Wrapper included in the repository (`gradlew`).
-- Network access on the first build: Gradle downloads OpenJFX 21.0.13 from Maven Central.
+- A 64-bit Linux Java 8 JDK with JavaFX 8, such as Azul Zulu JDK FX, to build the GUI.
+- JavaFX 8 runtimes for Windows x86/x64, Linux x86/x64/ARM64, and macOS x64/ARM64 to produce the universal jar. CI downloads them automatically.
+- A standard Java 8 JRE can run the jar on supported Windows, Linux, and macOS architectures; JavaFX need not be installed.
 - The files in `libs/`:
   - `ARSCLib.jar`
   - `smali.jar`
@@ -33,6 +35,7 @@ The interface does not reimplement the engine. Views only prepare data, and `gui
 - An X11 graphical server:
   - On a Linux desktop: Xorg/Wayland with XWayland.
   - On Termux: VNC (`Xvnc`) or `Termux:X11`, or the Xvfb started by `proot-run.sh`.
+- On macOS or Windows: a desktop session with its native graphical display.
 
 The Android SDK is not required to run the interface.
 
@@ -42,7 +45,7 @@ From the project root:
 
 ```bash
 sh gradlew compileJava --offline
-sh gradlew javafxClasses
+sh gradlew javafxClasses --offline
 ```
 
 Full build without tests:
@@ -51,13 +54,32 @@ Full build without tests:
 sh gradlew build -x test --offline
 ```
 
-Executable JavaFX GUI jar (Gradle downloads OpenJFX on the first build):
+Executable JavaFX GUI jar:
 
 ```bash
-sh gradlew guiFatJar
+sh gradlew guiFatJar \
+  -PjavafxWindowsRuntimeJar=/path/to/windows/jfxrt.jar \
+  -PjavafxWindowsNativeDir=/path/to/windows/native \
+  -PjavafxLinuxX86RuntimeJar=/path/to/linux-x86/jfxrt.jar \
+  -PjavafxLinuxX86NativeDir=/path/to/linux-x86/native \
+  -PjavafxWindowsX86RuntimeJar=/path/to/windows-x86/jfxrt.jar \
+  -PjavafxWindowsX86NativeDir=/path/to/windows-x86/native \
+  -PjavafxLinuxArm64RuntimeJar=/path/to/linux-arm64/jfxrt.jar \
+  -PjavafxLinuxArm64NativeDir=/path/to/linux-arm64/native \
+  -PjavafxMacX64RuntimeJar=/path/to/macos-x64/jfxrt.jar \
+  -PjavafxMacX64NativeDir=/path/to/macos-x64/native \
+  -PjavafxMacArm64RuntimeJar=/path/to/macos-arm64/jfxrt.jar \
+  -PjavafxMacArm64NativeDir=/path/to/macos-arm64/native
 ```
 
-After the first resolution, add `--offline` to reuse the cached Maven artifacts.
+This stages the Linux JavaFX runtime in `build/javafx/` and bundles separate
+JavaFX 8 runtimes for Windows x86/x64, Linux x86/x64/ARM64, and macOS
+x64/ARM64 into the universal GUI jar. The native sets cover the app's current
+controls/graphics use; they do not include JavaFX WebView or media natives.
+
+The workflow downloads the required cross-platform runtimes automatically.
+For a local build, provide the runtime JARs and controls/graphics native files
+using the properties in the command above.
 
 CLI-only fat jar:
 
@@ -72,11 +94,18 @@ build/classes/java/main/                  CLI + shared classes
 build/classes/java/javafx/                JavaFX UI classes
 build/resources/main/                     shared resources
 build/resources/javafx/                   styles/app.css
-build/javafx/                             downloaded JavaFX modules
+build/javafx/jfxrt.jar                    staged JavaFX 8 classes
+build/javafx/native/                      JavaFX 8 native libraries
+build/javafx/licenses/                    licenses and notices for bundled JavaFX files
 build/libs/APKEditor-1.4.9.jar            regular jar (CLI)
 build/libs/APKEditor-1.4.9-all.jar        CLI fat jar
-build/libs/APKEditor-1.4.9-gui.jar        JavaFX GUI jar
+build/libs/APKEditor-1.4.9-gui.jar        self-contained GUI jar for supported Windows/Linux/macOS targets
 ```
+
+The downloadable CI artifact contains one self-contained GUI jar for the
+supported Windows, Linux, and macOS architectures listed above. The staged
+JavaFX folder and CLI jars are not required to launch it. The Java 8 JRE is not
+bundled.
 
 > Use `sh gradlew` if `./gradlew` fails with `permission denied`.
 
@@ -84,14 +113,21 @@ build/libs/APKEditor-1.4.9-gui.jar        JavaFX GUI jar
 
 ### 4.1 JAR
 
-The GUI jar contains the app and the shared/engine classes, but **not** the
-JavaFX runtime. `guiFatJar` copies the downloaded modules to `build/javafx`;
-add them with `--module-path`:
+After `guiFatJar`, launch from the repository root with a standard Java 8 JRE:
 
 ```bash
-java --module-path build/javafx --add-modules javafx.controls \
-  -jar build/libs/APKEditor-1.4.9-gui.jar
+java -jar build/libs/APKEditor-1.4.9-gui.jar
 ```
+
+The same jar and command work on the supported Windows, Linux, and macOS
+architectures listed above. The JRE itself is not bundled, and the app requires
+a graphical desktop/display session. On Linux, system GTK/X11 libraries are
+also required.
+
+> **Memory note:** Avoid opening or processing large APKs/projects with a
+> 32-bit Java 8 JRE. Its heap and address-space limits are much lower, so the
+> app may run out of memory even if the computer has more RAM. Use a 64-bit JRE
+> for larger work.
 
 ### 4.2 Development run (glibc Linux)
 
@@ -99,12 +135,12 @@ java --module-path build/javafx --add-modules javafx.controls \
 sh gradlew javafxRun
 ```
 
-`javafxRun` resolves the Maven JavaFX modules, compiles the JavaFX source set, and launches
-`com.reandroid.apkeditor.javafx.JavaFXApplication` with the JavaFX module path.
+`javafxRun` compiles the JavaFX source set against the JDK's bundled JavaFX 8
+runtime and launches `com.reandroid.apkeditor.javafx.JavaFXApplication`.
 
 ### 4.3 Termux (proot)
 
-On Termux the OpenJFX binaries need glibc, so run inside Debian `proot`:
+On Termux, install a Java 8 JDK with JavaFX 8 inside Debian `proot` and run:
 
 ```bash
 bash proot-run.sh
@@ -117,10 +153,10 @@ bash proot-run.sh --smoke-test
 ```
 
 Defaults: `JFX_BASE=$HOME/javaFX`, `ROOTFS=$JFX_BASE/debian-trixie`,
-`START_XVFB=1`. It runs `javafxClasses` + `javafxRuntime` (download + copy to
-`build/javafx`), binds that directory as `/jfx-modules`, and uses
-`--module-path /jfx-modules`. Override with env vars and use `SKIP_BUILD=1` to
-skip the Gradle build.
+`JAVA_HOME_IN_ROOTFS=/opt/zulu8fx`, and `START_XVFB=1`. The script builds and
+runs with that Java 8/JavaFX 8 installation inside the rootfs. Override
+`JAVA_HOME_IN_ROOTFS` or `JAVA_BIN` for another installation; use `SKIP_BUILD=1`
+to skip the Gradle build.
 
 For a display that already exists (VNC/Termux:X11):
 
@@ -254,8 +290,9 @@ read-only line-number gutter.
 `src/javafx/resources/styles/app.css` is a **template**. It uses tokens such as
 `-fx-apx-bg`, `-fx-apx-surface`, `-fx-apx-primary`, `-fx-apx-border`,
 `-fx-apx-text`, etc. `FxTheme.renderCss(name, template)` replaces them with the
-palette and `MainView` injects the result as a `data:text/css;base64,...`
-stylesheet.
+palette and `MainView` writes the rendered CSS to a temporary file before
+loading it as a stylesheet. JavaFX 8 does not support the previous CSS data URL
+approach here.
 
 Use `derive(<color>, <pct>)` in the template for glows and translucent variants
 so all four themes stay coherent.
@@ -304,6 +341,11 @@ paths, and delegates execution to `OperationService`. Progress steps are
 `Preparing -> Running -> Finishing`; logs and errors are appended to the shared
 `LogService`.
 
+The Refactor form supports automatic resource renaming or names mapped from an
+optional `public.xml`, plus the `-fix-types`, `-clean-meta`, and `-f` options.
+When no output path is supplied, the engine generates a sibling file ending in
+`_refactored.apk`.
+
 ## 15. Limitations
 
 - Editor edits are in-memory only.
@@ -316,9 +358,10 @@ paths, and delegates execution to `OperationService`. Progress steps are
 
 ## 16. Troubleshooting
 
-- **JavaFX dependency resolution fails**: run `sh gradlew javafxRuntime` with
-  network access once; later builds can use `--offline`.
+- **JavaFX classes are missing**: build with a Java 8 JDK distribution that
+  includes JavaFX 8 and provides `jre/lib/ext/jfxrt.jar`.
 - **`Permission denied` on `./gradlew`**: use `sh gradlew`.
 - **`Unable to open DISPLAY`**: start Xvfb/VNC or use `bash proot-run.sh`.
-- **`guiFatJar` succeeds but the jar fails to start**: add
-  `--module-path build/javafx --add-modules javafx.controls`.
+- **`guiFatJar` succeeds but the jar fails to start**: ensure the `java`
+  command is from a Java 8 JRE matching a bundled target architecture and that
+  a graphical display session is available.

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 #
-# Ejecuta la interfaz JavaFX nativa dentro de Debian (proot) para pruebas
-# en Termux. El binario de JavaFX es glibc, por eso no se puede ejecutar
-# directamente sobre la libc de Termux.
+# Ejecuta la interfaz JavaFX 8 dentro de Debian (proot) para pruebas
+# en Termux. El JDK con JavaFX debe estar instalado dentro del rootfs.
 #
 # Variables opcionales:
 #   JFX_BASE      Directorio con el rootfs de Debian. Por defecto ~/javaFX
 #   ROOTFS        Rootfs de Debian. Por defecto $JFX_BASE/debian-trixie
-#   JAVA_BIN      Java dentro del rootfs. Por defecto java-21-openjdk-arm64
+#   JAVA_HOME_IN_ROOTFS JDK 8 con JavaFX. Por defecto /opt/zulu8fx
+#   JAVA_BIN      Java dentro del rootfs (derivado de JAVA_HOME_IN_ROOTFS)
 #   START_XVFB    1 (por defecto) inicia Xvfb; 0 usa el DISPLAY existente
 #   DISPLAY_NUM   Display a usar, por ejemplo :99
 #   SKIP_BUILD    1 omite la compilación previa con Gradle
@@ -22,7 +22,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 JFX_BASE="${JFX_BASE:-$HOME/javaFX}"
 ROOTFS="${ROOTFS:-$JFX_BASE/debian-trixie}"
-JAVA_BIN="${JAVA_BIN:-/usr/lib/jvm/java-21-openjdk-arm64/bin/java}"
+JAVA_HOME_IN_ROOTFS="${JAVA_HOME_IN_ROOTFS:-/opt/zulu8fx}"
+JAVA_BIN="${JAVA_BIN:-$JAVA_HOME_IN_ROOTFS/bin/java}"
 START_XVFB="${START_XVFB:-1}"
 DISPLAY_NUM="${DISPLAY_NUM:-}"
 SKIP_BUILD="${SKIP_BUILD:-0}"
@@ -44,18 +45,30 @@ die() {
 
 [ -d "$ROOTFS" ] || die "No existe el rootfs: $ROOTFS"
 [ -x "$ROOTFS$JAVA_BIN" ] || die "No existe el Java del rootfs: $ROOTFS$JAVA_BIN"
+[ -f "$ROOTFS$JAVA_HOME_IN_ROOTFS/jre/lib/ext/jfxrt.jar" ] || die \
+    "El JDK del rootfs debe incluir JavaFX 8: $JAVA_HOME_IN_ROOTFS/jre/lib/ext/jfxrt.jar"
 command -v proot >/dev/null 2>&1 || die "Instala proot en Termux"
 
+BINDS=(
+    -b /dev
+    -b /proc
+    -b /sys
+    -b "$SCRIPT_DIR:/project"
+)
+
 if [ "$SKIP_BUILD" != "1" ]; then
-    echo "[proot-run] Compilando source set JavaFX con Gradle..."
-    (
-        cd "$SCRIPT_DIR"
-        sh gradlew javafxClasses javafxRuntime --no-daemon --console=plain
-    )
+    echo "[proot-run] Compilando con Java 8 y JavaFX 8 dentro de Debian..."
+    proot --link2symlink -0 -r "$ROOTFS" \
+        "${BINDS[@]}" -w /project \
+        /usr/bin/env -i \
+        HOME=/root \
+        PATH="$JAVA_HOME_IN_ROOTFS/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+        JAVA_HOME="$JAVA_HOME_IN_ROOTFS" \
+        /bin/sh -c 'sh gradlew guiFatJar fatJar --no-daemon --console=plain'
 fi
 
-[ -d "$SCRIPT_DIR/build/javafx" ] || die \
-    "No existe build/javafx. Ejecuta sin SKIP_BUILD=1 para descargar JavaFX."
+[ -f "$SCRIPT_DIR/build/libs/APKEditor-1.4.9-gui.jar" ] || die \
+    "No existe build/libs/APKEditor-1.4.9-gui.jar. Ejecuta sin SKIP_BUILD=1 para compilar."
 
 if [ "$START_XVFB" = "1" ]; then
     command -v Xvfb >/dev/null 2>&1 || die "Instala xorg-server-xvfb o usa START_XVFB=0"
@@ -94,13 +107,6 @@ else
     echo "[proot-run] Usando display existente $DISPLAY_NUM"
 fi
 
-BINDS=(
-    -b /dev
-    -b /proc
-    -b /sys
-    -b "$SCRIPT_DIR:/project"
-    -b "$SCRIPT_DIR/build/javafx:/jfx-modules"
-)
 if [ -d "$TMPD/.X11-unix" ]; then
     BINDS+=(-b "$TMPD/.X11-unix:/tmp/.X11-unix")
 fi
@@ -110,7 +116,8 @@ fi
 
 PROOT_ENV=(
     HOME=/root
-    PATH=/usr/sbin:/usr/bin:/sbin:/bin
+    PATH="$JAVA_HOME_IN_ROOTFS/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+    JAVA_HOME="$JAVA_HOME_IN_ROOTFS"
     LANG=C.UTF-8
     DISPLAY="$DISPLAY_NUM"
 )
@@ -118,11 +125,7 @@ if [ -f "$HOME/.Xauthority" ]; then
     PROOT_ENV+=(XAUTHORITY=/root/.Xauthority)
 fi
 
-CLASSPATH_APP="/project/build/classes/java/javafx:/project/build/resources/javafx"
-CLASSPATH_APP="$CLASSPATH_APP:/project/build/classes/java/main:/project/build/resources/main"
-CLASSPATH_APP="$CLASSPATH_APP:/project/libs/*"
-
-echo "[proot-run] Ejecutando JavaFX (display $DISPLAY_NUM)"
+echo "[proot-run] Ejecutando JavaFX 8 (display $DISPLAY_NUM)"
 echo "[proot-run] Argumentos: $*"
 
 set +e
@@ -130,12 +133,7 @@ env -u LD_PRELOAD -u LD_LIBRARY_PATH \
     proot --link2symlink -0 -r "$ROOTFS" \
         "${BINDS[@]}" -w /project \
         /usr/bin/env -i "${PROOT_ENV[@]}" \
-        "$JAVA_BIN" \
-            --module-path /jfx-modules \
-            --add-modules javafx.controls \
-            -Dprism.order=sw \
-            -cp "$CLASSPATH_APP" \
-            com.reandroid.apkeditor.javafx.JavaFXApplication "$@"
+        "$JAVA_BIN" -jar /project/build/libs/APKEditor-1.4.9-gui.jar "$@"
 STATUS=$?
 set -e
 

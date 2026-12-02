@@ -917,6 +917,43 @@
     -fx-text-fill: -fx-apx-primary-bright;
 }
 
+.operation-choice {
+    -fx-background-color: -fx-apx-surface2;
+    -fx-background-radius: 8;
+    -fx-border-color: -fx-apx-border;
+    -fx-border-radius: 8;
+    -fx-font-size: 11px;
+}
+
+.operation-choice .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: -fx-apx-text;
+}
+
+.operation-choice .arrow {
+    -fx-background-color: -fx-apx-muted;
+}
+
+.operation-check {
+    -fx-text-fill: -fx-apx-text2;
+    -fx-font-size: 10px;
+}
+
+.operation-check .box {
+    -fx-background-color: -fx-apx-surface2;
+    -fx-border-color: -fx-apx-border;
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+}
+
+.operation-check:selected .box {
+    -fx-background-color: -fx-apx-primary;
+}
+
+.operation-check:selected .mark {
+    -fx-background-color: -fx-apx-bg;
+}
+
 /* ==================== scrollbars ==================== */
 
 .scroll-bar {

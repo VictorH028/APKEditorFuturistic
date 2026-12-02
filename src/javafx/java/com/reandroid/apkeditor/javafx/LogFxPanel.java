@@ -32,7 +32,7 @@ public final class LogFxPanel extends Card implements LogService.Listener {
         list.getStyleClass().add("log-list");
         list.setMinWidth(0);
         list.setPrefWidth(260);
-        list.setCellFactory(view -> new ListCell<>() {
+        list.setCellFactory(view -> new ListCell<LogEntry>() {
             @Override
             protected void updateItem(LogEntry entry, boolean empty) {
                 super.updateItem(entry, empty);
@@ -87,25 +87,21 @@ public final class LogFxPanel extends Card implements LogService.Listener {
     }
 
     private String levelIcon(String level) {
-        return switch (level) {
-            case "success" -> "check-circle";
-            case "warning" -> "warning";
-            case "error" -> "error";
-            case "command" -> "code";
-            case "debug" -> "dot";
-            default -> "info";
-        };
+        if ("success".equals(level)) return "check-circle";
+        if ("warning".equals(level)) return "warning";
+        if ("error".equals(level)) return "error";
+        if ("command".equals(level)) return "code";
+        if ("debug".equals(level)) return "dot";
+        return "info";
     }
 
     private String levelColor(String level) {
-        return switch (level) {
-            case "success" -> "icon-success";
-            case "warning" -> "icon-warning";
-            case "error" -> "icon-error";
-            case "command" -> "icon-primary-bright";
-            case "debug" -> "icon-muted";
-            default -> "icon-primary";
-        };
+        if ("success".equals(level)) return "icon-success";
+        if ("warning".equals(level)) return "icon-warning";
+        if ("error".equals(level)) return "icon-error";
+        if ("command".equals(level)) return "icon-primary-bright";
+        if ("debug".equals(level)) return "icon-muted";
+        return "icon-primary";
     }
 
     private void scrollToBottom() {

@@ -135,7 +135,7 @@ public final class ApkService {
             while (entries.hasMoreElements()) {
                 ZipEntry entry = entries.nextElement();
                 String path = entry.getName();
-                if (path == null || path.isBlank()) {
+                if (path == null || path.trim().isEmpty()) {
                     continue;
                 }
                 if (path.endsWith("/")) {
@@ -507,7 +507,7 @@ public final class ApkService {
 
     private static String shortMessage(Throwable error) {
         String message = error.getMessage();
-        if (message == null || message.isBlank()) {
+        if (message == null || message.trim().isEmpty()) {
             return error.getClass().getSimpleName();
         }
         return message.length() > 120 ? message.substring(0, 120) + "..." : message;

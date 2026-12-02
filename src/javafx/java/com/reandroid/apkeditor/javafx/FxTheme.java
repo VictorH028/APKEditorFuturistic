@@ -30,7 +30,7 @@ public final class FxTheme {
     public static String renderCss(String name, String template) {
         Map<String, String> colors = paletteOf(name).toMap();
         Matcher matcher = Pattern.compile("-fx-apx-([a-z0-9-]+)").matcher(template);
-        StringBuilder builder = new StringBuilder();
+        StringBuffer builder = new StringBuffer();
         while (matcher.find()) {
             String replacement = colors.get(matcher.group(1));
             matcher.appendReplacement(builder,
@@ -41,16 +41,20 @@ public final class FxTheme {
     }
 
     private static Palette paletteOf(String name) {
-        if (name == null || name.isBlank()) {
+        if (name == null || name.trim().isEmpty()) {
             name = "Futuristic";
         }
         current = name;
-        return switch (name) {
-            case "Cyberpunk" -> cyberpunk();
-            case "Dark" -> dark();
-            case "Midnight" -> midnight();
-            default -> futuristic();
-        };
+        if ("Cyberpunk".equals(name)) {
+            return cyberpunk();
+        }
+        if ("Dark".equals(name)) {
+            return dark();
+        }
+        if ("Midnight".equals(name)) {
+            return midnight();
+        }
+        return futuristic();
     }
 
     private static Palette futuristic() {

@@ -1,8 +1,16 @@
 package com.reandroid.apkeditor.gui.i18n;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.URL;
+import java.net.URLConnection;
+import java.nio.charset.StandardCharsets;
 import java.text.MessageFormat;
+import java.util.Collections;
 import java.util.Locale;
 import java.util.MissingResourceException;
+import java.util.PropertyResourceBundle;
 import java.util.ResourceBundle;
 
 /**
@@ -37,9 +45,40 @@ public final class I18n {
     }
 
     private static final String BUNDLE = "i18n.messages";
-    private static final ResourceBundle.Control CONTROL =
-            ResourceBundle.Control.getNoFallbackControl(
-                    ResourceBundle.Control.FORMAT_PROPERTIES);
+    private static final ResourceBundle.Control CONTROL = new ResourceBundle.Control() {
+        @Override
+        public java.util.List<String> getFormats(String baseName) {
+            return Collections.singletonList("java.properties");
+        }
+
+        @Override
+        public Locale getFallbackLocale(String baseName, Locale locale) {
+            return null;
+        }
+
+        @Override
+        public ResourceBundle newBundle(String baseName, Locale locale, String format,
+                                        ClassLoader loader, boolean reload)
+                throws IOException {
+            if (!"java.properties".equals(format)) {
+                return null;
+            }
+            String resourceName = toResourceName(toBundleName(baseName, locale), "properties");
+            URL resource = loader.getResource(resourceName);
+            if (resource == null) {
+                return null;
+            }
+            URLConnection connection = resource.openConnection();
+            if (reload) {
+                connection.setUseCaches(false);
+            }
+            try (InputStream input = connection.getInputStream();
+                 InputStreamReader reader =
+                         new InputStreamReader(input, StandardCharsets.UTF_8)) {
+                return new PropertyResourceBundle(reader);
+            }
+        }
+    };
     private static Language language = Language.SPANISH;
     private static ResourceBundle bundle = load(language);
 

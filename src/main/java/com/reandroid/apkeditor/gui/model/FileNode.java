@@ -112,14 +112,15 @@ public final class FileNode extends DefaultMutableTreeNode {
     }
 
     public String buildPath() {
-        if (sourcePath != null && !sourcePath.isBlank()) {
+        if (sourcePath != null && !sourcePath.trim().isEmpty()) {
             return sourcePath;
         }
         StringBuilder builder = new StringBuilder(name);
         Object[] path = getUserObjectPath();
         for (int i = 1; i < path.length; i++) {
             Object value = path[i];
-            if (value instanceof FileNode node && node != this) {
+            if (value instanceof FileNode && value != this) {
+                FileNode node = (FileNode) value;
                 builder.insert(0, node.name + "/");
             }
         }
