@@ -28,8 +28,8 @@ La interfaz no reimplementa el motor. Las vistas sólo preparan los datos y
 - **JDK 8 con JavaFX 8** (el JDK debe incluir `jre/lib/ext/jfxrt.jar`).
 - Gradle Wrapper incluido en el repositorio (`gradlew`).
 - Un JDK Java 8 x64 para Linux con JavaFX 8, como Azul Zulu JDK FX, para compilar la GUI.
-- Los archivos runtime JavaFX 8 x64 para Windows, necesarios para generar el jar universal. CI los descarga automáticamente.
-- Un JRE Java 8 x64 estándar puede ejecutar el jar en Linux o Windows; no necesita JavaFX instalado.
+- Los runtimes JavaFX 8 x86 para Linux y Windows, necesarios para generar el jar universal. CI los descarga automáticamente.
+- Un JRE Java 8 estándar x86 o x64 puede ejecutar el jar en Linux o Windows; no necesita JavaFX instalado.
 - Los archivos de `libs/`:
   - `ARSCLib.jar`
   - `smali.jar`
@@ -60,16 +60,20 @@ Jar ejecutable de la interfaz JavaFX:
 ```bash
 sh gradlew guiFatJar \
   -PjavafxWindowsRuntimeJar=/ruta/a/windows/jfxrt.jar \
-  -PjavafxWindowsNativeDir=/ruta/a/windows/native
+  -PjavafxWindowsNativeDir=/ruta/a/windows/native \
+  -PjavafxLinuxX86RuntimeJar=/ruta/a/linux-x86/jfxrt.jar \
+  -PjavafxLinuxX86NativeDir=/ruta/a/linux-x86/native \
+  -PjavafxWindowsX86RuntimeJar=/ruta/a/windows-x86/jfxrt.jar \
+  -PjavafxWindowsX86NativeDir=/ruta/a/windows-x86/native
 ```
 
 Esto prepara el runtime JavaFX de Linux en `build/javafx/` e incluye runtimes
-JavaFX 8 separados para Linux y Windows en el jar universal. Los nativos cubren
-el uso actual de controls/graphics; no incluyen JavaFX WebView ni media.
+JavaFX 8 para Linux y Windows, x86 y x64, en el jar universal. Los nativos
+cubren el uso actual de controls/graphics; no incluyen JavaFX WebView ni media.
 
-El workflow descarga automáticamente el runtime Windows correspondiente.
-Para una compilación local, proporciona el `jfxrt.jar` de Windows y sus DLL
-de controls/graphics mediante las propiedades del comando anterior.
+El workflow descarga automáticamente los runtimes necesarios. Para una
+compilación local, proporciona los jars runtime y los nativos controls/graphics
+mediante las propiedades del comando anterior.
 
 Fat jar sólo para el CLI:
 
@@ -89,12 +93,12 @@ build/javafx/native/                      bibliotecas nativas JavaFX 8
 build/javafx/licenses/                    licencias y avisos de JavaFX incluido
 build/libs/APKEditor-1.4.9.jar            jar regular (CLI)
 build/libs/APKEditor-1.4.9-all.jar        fat jar del CLI
-build/libs/APKEditor-1.4.9-gui.jar        jar autónomo Linux/Windows x64
+build/libs/APKEditor-1.4.9-gui.jar        jar autónomo Linux/Windows x86/x64
 ```
 
 El artefacto descargable de CI contiene un único jar autónomo para Linux y
-Windows x64. La carpeta JavaFX preparada y los jars del CLI no son necesarios
-para iniciarlo. No incluye macOS ni arquitecturas distintas de x64.
+Windows, x86 y x64. La carpeta JavaFX preparada y los jars del CLI no son
+necesarios para iniciarlo. No incluye macOS ni arquitecturas ARM.
 
 > Usa `sh gradlew` si `./gradlew` falla con `permission denied`.
 
@@ -109,7 +113,7 @@ un JRE Java 8 estándar:
 java -jar build/libs/APKEditor-1.4.9-gui.jar
 ```
 
-El mismo jar y comando funcionan en Linux y Windows x64. El JRE no se incluye.
+El mismo jar y comando funcionan en Linux y Windows x86 o x64. El JRE no se incluye.
 
 ### 4.2 Ejecución de desarrollo (glibc Linux)
 
@@ -349,4 +353,5 @@ genera un archivo hermano terminado en `_refactored.apk`.
 - **`Permission denied` en `./gradlew`**: usa `sh gradlew`.
 - **`Unable to open DISPLAY`**: arranca Xvfb/VNC o usa `bash proot-run.sh`.
 - **`guiFatJar` compila pero el jar no arranca**: comprueba que el comando
-  `java` pertenece a un JRE Java 8 x64 y usa Linux o Windows.
+  `java` pertenece a un JRE Java 8 compatible con el sistema y la arquitectura,
+  y usa Linux o Windows x86/x64.

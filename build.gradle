@@ -28,6 +28,14 @@ def javaFxWindowsRuntimeJar = file(project.findProperty('javafxWindowsRuntimeJar
         ?: "${buildDir}/windows-javafx/jfxrt.jar")
 def javaFxWindowsNativeDir = file(project.findProperty('javafxWindowsNativeDir')
         ?: "${buildDir}/windows-javafx/native")
+def javaFxLinuxX86RuntimeJar = file(project.findProperty('javafxLinuxX86RuntimeJar')
+        ?: "${buildDir}/linux-x86-javafx/jfxrt.jar")
+def javaFxLinuxX86NativeDir = file(project.findProperty('javafxLinuxX86NativeDir')
+        ?: "${buildDir}/linux-x86-javafx/native")
+def javaFxWindowsX86RuntimeJar = file(project.findProperty('javafxWindowsX86RuntimeJar')
+        ?: "${buildDir}/windows-x86-javafx/jfxrt.jar")
+def javaFxWindowsX86NativeDir = file(project.findProperty('javafxWindowsX86NativeDir')
+        ?: "${buildDir}/windows-x86-javafx/native")
 def javaFxJavaHome = file(System.getProperty('java.home'))
 def javaFxJdkCandidates = [javaFxJavaHome.parentFile, javaFxJavaHome]
 def javaFxJdkHome = javaFxJdkCandidates.find {
@@ -53,6 +61,14 @@ def javaFxLinuxNativeFiles = fileTree(javaFxNativeDir) {
             'libjavafx_iio.so', 'libprism_*.so'
 }
 def javaFxWindowsNativeFiles = fileTree(javaFxWindowsNativeDir) {
+    include 'decora_sse.dll', 'glass.dll', 'javafx_font.dll', 'javafx_iio.dll',
+            'prism_*.dll'
+}
+def javaFxLinuxX86NativeFiles = fileTree(javaFxLinuxX86NativeDir) {
+    include 'libdecora_sse.so', 'libglass*.so', 'libjavafx_font*.so',
+            'libjavafx_iio.so', 'libprism_*.so'
+}
+def javaFxWindowsX86NativeFiles = fileTree(javaFxWindowsX86NativeDir) {
     include 'decora_sse.dll', 'glass.dll', 'javafx_font.dll', 'javafx_iio.dll',
             'prism_*.dll'
 }
@@ -175,14 +191,26 @@ task guiFatJar(type: Jar) {
     from(javafxRuntimeJar) {
         into 'META-INF/apkeditor/javafx/runtime/linux-x64'
     }
+    from(javaFxLinuxX86RuntimeJar) {
+        into 'META-INF/apkeditor/javafx/runtime/linux-x86'
+    }
     from(javaFxWindowsRuntimeJar) {
         into 'META-INF/apkeditor/javafx/runtime/windows-x64'
+    }
+    from(javaFxWindowsX86RuntimeJar) {
+        into 'META-INF/apkeditor/javafx/runtime/windows-x86'
     }
     from(javaFxLinuxNativeFiles) {
         into 'META-INF/apkeditor/javafx/native/linux-x64'
     }
+    from(javaFxLinuxX86NativeFiles) {
+        into 'META-INF/apkeditor/javafx/native/linux-x86'
+    }
     from(javaFxWindowsNativeFiles) {
         into 'META-INF/apkeditor/javafx/native/windows-x64'
+    }
+    from(javaFxWindowsX86NativeFiles) {
+        into 'META-INF/apkeditor/javafx/native/windows-x86'
     }
     from(javaFxLicenseFiles) {
         into 'META-INF/javafx-licenses'
@@ -205,6 +233,22 @@ task guiFatJar(type: Jar) {
         if (javaFxWindowsNativeFiles.isEmpty()) {
             throw new GradleException(
                     "Windows JavaFX native libraries were not found in ${javaFxWindowsNativeDir}.")
+        }
+        if (!javaFxLinuxX86RuntimeJar.isFile()) {
+            throw new GradleException(
+                    "The Linux x86 JavaFX runtime was not found at ${javaFxLinuxX86RuntimeJar}.")
+        }
+        if (javaFxLinuxX86NativeFiles.isEmpty()) {
+            throw new GradleException(
+                    "Linux x86 JavaFX native libraries were not found in ${javaFxLinuxX86NativeDir}.")
+        }
+        if (!javaFxWindowsX86RuntimeJar.isFile()) {
+            throw new GradleException(
+                    "The Windows x86 JavaFX runtime was not found at ${javaFxWindowsX86RuntimeJar}.")
+        }
+        if (javaFxWindowsX86NativeFiles.isEmpty()) {
+            throw new GradleException(
+                    "Windows x86 JavaFX native libraries were not found in ${javaFxWindowsX86NativeDir}.")
         }
     }
 }

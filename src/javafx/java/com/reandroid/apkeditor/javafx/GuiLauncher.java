@@ -78,15 +78,22 @@ public final class GuiLauncher {
     private static String getPlatform() throws IOException {
         String operatingSystem = System.getProperty("os.name").toLowerCase(Locale.ROOT);
         String architecture = System.getProperty("os.arch").toLowerCase(Locale.ROOT);
-        if (!"amd64".equals(architecture) && !"x86_64".equals(architecture)) {
-            throw new IOException("The bundled JavaFX runtime supports 64-bit x86 only: "
+        String architectureSuffix;
+        if ("amd64".equals(architecture) || "x86_64".equals(architecture)) {
+            architectureSuffix = "x64";
+        } else if ("x86".equals(architecture) || "i386".equals(architecture)
+                || "i486".equals(architecture) || "i586".equals(architecture)
+                || "i686".equals(architecture)) {
+            architectureSuffix = "x86";
+        } else {
+            throw new IOException("The bundled JavaFX runtime supports x86 and x64 only: "
                     + architecture);
         }
         if (operatingSystem.startsWith("windows")) {
-            return "windows-x64";
+            return "windows-" + architectureSuffix;
         }
         if (operatingSystem.startsWith("linux")) {
-            return "linux-x64";
+            return "linux-" + architectureSuffix;
         }
         throw new IOException("The bundled JavaFX runtime supports Linux and Windows only: "
                 + operatingSystem);

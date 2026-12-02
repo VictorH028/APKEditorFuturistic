@@ -28,7 +28,11 @@ necesita un JDK 8 que incluya JavaFX 8 (por ejemplo, Azul Zulu JDK FX):
 ```bash
 sh gradlew guiFatJar \
   -PjavafxWindowsRuntimeJar=/ruta/a/windows/jfxrt.jar \
-  -PjavafxWindowsNativeDir=/ruta/a/windows/native
+  -PjavafxWindowsNativeDir=/ruta/a/windows/native \
+  -PjavafxLinuxX86RuntimeJar=/ruta/a/linux-x86/jfxrt.jar \
+  -PjavafxLinuxX86NativeDir=/ruta/a/linux-x86/native \
+  -PjavafxWindowsX86RuntimeJar=/ruta/a/windows-x86/jfxrt.jar \
+  -PjavafxWindowsX86NativeDir=/ruta/a/windows-x86/native
 ```
 
 El jar de la interfaz y el runtime JavaFX 8 se generan en:
@@ -41,20 +45,20 @@ build/javafx/licenses/
 ```
 
 El jar incluye la app, las clases compartidas/del motor y los runtimes JavaFX 8
-para Linux y Windows x64. Al iniciarse, selecciona el runtime correspondiente,
-por lo que un único jar funciona con un JRE Java 8 x64 estándar en ambos
-sistemas. La carpeta `build/javafx/` contiene el runtime Linux preparado.
-GitHub Actions descarga el runtime Windows correspondiente y publica un único
-jar autónomo de la GUI.
+para Linux y Windows, x86 y x64. Al iniciarse, selecciona el runtime
+correspondiente, por lo que un único jar funciona con un JRE Java 8 estándar
+en ambos sistemas y arquitecturas. La carpeta `build/javafx/` contiene el
+runtime Linux x64 preparado. GitHub Actions descarga los demás runtimes y
+publica un único jar autónomo de la GUI.
 
 ```bash
 java -jar build/libs/APKEditor-1.4.9-gui.jar
 ```
 
-Para una compilación universal local, proporciona el jar runtime JavaFX 8 de
-Windows y sus DLL mediante las propiedades Gradle `javafxWindowsRuntimeJar` y
-`javafxWindowsNativeDir`. El workflow los descarga automáticamente. No se
-incluyen macOS ni arquitecturas distintas de x64. El JRE no se incluye.
+Para una compilación universal local, proporciona los jars runtime JavaFX 8 y
+los nativos para Windows x64, Linux x86 y Windows x86 mediante las propiedades
+Gradle mostradas arriba. El workflow los descarga automáticamente. No se
+incluyen macOS ni arquitecturas ARM. El JRE no se incluye.
 
 Fat jar solo para el CLI:
 

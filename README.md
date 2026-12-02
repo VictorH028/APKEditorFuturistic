@@ -26,7 +26,11 @@ that includes JavaFX 8 (for example, Azul Zulu JDK FX):
 ```bash
 sh gradlew guiFatJar \
   -PjavafxWindowsRuntimeJar=/path/to/windows/jfxrt.jar \
-  -PjavafxWindowsNativeDir=/path/to/windows/native
+  -PjavafxWindowsNativeDir=/path/to/windows/native \
+  -PjavafxLinuxX86RuntimeJar=/path/to/linux-x86/jfxrt.jar \
+  -PjavafxLinuxX86NativeDir=/path/to/linux-x86/native \
+  -PjavafxWindowsX86RuntimeJar=/path/to/windows-x86/jfxrt.jar \
+  -PjavafxWindowsX86NativeDir=/path/to/windows-x86/native
 ```
 
 The GUI jar and JavaFX 8 runtime files are generated at:
@@ -38,21 +42,21 @@ build/javafx/native/
 build/javafx/licenses/
 ```
 
-The GUI jar bundles the app, shared/engine classes, and both Linux and Windows
-x64 JavaFX 8 runtimes. At launch it selects the matching runtime, so one jar
-works with a standard Java 8 x64 JRE on either OS. The separately staged
-`build/javafx/` folder contains the Linux build runtime. GitHub Actions obtains
-the matching Windows runtime and publishes a single universal GUI jar.
+The GUI jar bundles the app, shared/engine classes, and JavaFX 8 runtimes for
+32-bit and 64-bit Linux and Windows. At launch it selects the matching runtime,
+so one jar works with a standard Java 8 JRE on either OS and architecture. The
+separately staged `build/javafx/` folder contains the Linux x64 build runtime.
+GitHub Actions obtains the other runtimes and publishes a single universal GUI
+jar.
 
 ```bash
 java -jar build/libs/APKEditor-1.4.9-gui.jar
 ```
 
-For a local universal build, provide a matching Windows JavaFX 8 runtime JAR
-and native DLLs using the `javafxWindowsRuntimeJar` and
-`javafxWindowsNativeDir` Gradle properties. The workflow downloads these
-automatically. macOS and non-x64 architectures are not included. The JRE itself
-is not bundled.
+For a local universal build, provide JavaFX 8 runtime JARs and native files for
+Windows x64, Linux x86, and Windows x86 using the Gradle properties shown
+above. The workflow downloads these automatically. macOS and ARM architectures
+are not included. The JRE itself is not bundled.
 
 CLI-only fat jar:
 
