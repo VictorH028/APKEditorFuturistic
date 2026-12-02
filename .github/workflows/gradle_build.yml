@@ -252,7 +252,7 @@ jobs:
       - name: Upload GUI artifact
         uses: actions/upload-artifact@v7
         with:
-          name: APKEDITOR-GUI-JAVA8-UNIVERSAL
+          name: APKEDITOR-GUI
           path: dist/gui/*.jar
           if-no-files-found: error
 
@@ -273,10 +273,10 @@ jobs:
           java-package: 'jre'
           architecture: ${{ matrix.architecture }}
 
-      - name: Download universal GUI JAR
+      - name: Download GUI JAR
         uses: actions/download-artifact@v8
         with:
-          name: APKEDITOR-GUI-JAVA8-UNIVERSAL
+          name: APKEDITOR-GUI
           path: dist/gui
 
       - name: Test universal GUI JAR with standard JRE
@@ -301,10 +301,10 @@ jobs:
           java-package: 'jre'
           architecture: 'x86'
 
-      - name: Download universal GUI JAR
+      - name: Download GUI JAR
         uses: actions/download-artifact@v8
         with:
-          name: APKEDITOR-GUI-JAVA8-UNIVERSAL
+          name: APKEDITOR-GUI
           path: dist/gui
 
       - name: Test universal GUI JAR with standard 32-bit JRE
@@ -328,10 +328,10 @@ jobs:
           java-package: 'jre'
           architecture: 'arm64'
 
-      - name: Download universal GUI JAR
+      - name: Download GUI JAR
         uses: actions/download-artifact@v8
         with:
-          name: APKEDITOR-GUI-JAVA8-UNIVERSAL
+          name: APKEDITOR-GUI
           path: dist/gui
 
       - name: Test universal GUI JAR with standard ARM64 JRE
@@ -358,10 +358,10 @@ jobs:
           java-package: 'jre'
           architecture: ${{ matrix.architecture }}
 
-      - name: Download universal GUI JAR
+      - name: Download GUI JAR
         uses: actions/download-artifact@v8
         with:
-          name: APKEDITOR-GUI-JAVA8-UNIVERSAL
+          name: APKEDITOR-GUI
           path: dist/gui
 
       - name: Test universal GUI JAR with standard Java 8 JRE
