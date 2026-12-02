@@ -26,10 +26,57 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      - name: Build JavaFX GUI jar
+      - name: Clean build outputs
+        run: sh gradlew clean --no-daemon
+
+      - name: Download matching Windows JavaFX 8 runtime
+        run: |
+          set -euo pipefail
+          java_update="$(java -XshowSettings:properties -version 2>&1 \
+            | sed -n 's/^[[:space:]]*java.version = 1\.8\.0_\([0-9][0-9]*\)$/\1/p' \
+            | head -n 1)"
+          if [ -z "$java_update" ]; then
+            echo "Could not determine the Java 8 update version."
+            exit 1
+          fi
+
+          package_url="$(curl -fsSLG 'https://api.azul.com/metadata/v1/zulu/packages/' \
+            --data-urlencode 'java_version=8' \
+            --data-urlencode 'os=windows' \
+            --data-urlencode 'arch=x86' \
+            --data-urlencode 'hw_bitness=64' \
+            --data-urlencode 'archive_type=zip' \
+            --data-urlencode 'java_package_type=jdk' \
+            --data-urlencode 'javafx_bundled=true' \
+            --data-urlencode 'latest=true' \
+            | jq -r --arg update "$java_update" \
+              '.[] | select((.java_version[2] | tostring) == $update and (.name | endswith("win_x64.zip"))) | .download_url' \
+            | head -n 1)"
+          if [ -z "$package_url" ]; then
+            echo "No matching Windows JavaFX 8 runtime package was found."
+            exit 1
+          fi
+
+          runtime_dir="$RUNNER_TEMP/windows-javafx"
+          archive="$RUNNER_TEMP/windows-javafx.zip"
+          mkdir -p "$runtime_dir/native"
+          curl -fL "$package_url" -o "$archive"
+          unzip -tq "$archive"
+          unzip -j -q "$archive" '*/jre/lib/ext/jfxrt.jar' -d "$runtime_dir"
+          unzip -j -q "$archive" \
+            '*/jre/bin/decora_sse.dll' \
+            '*/jre/bin/glass.dll' \
+            '*/jre/bin/javafx_font.dll' \
+            '*/jre/bin/javafx_iio.dll' \
+            '*/jre/bin/prism_*.dll' \
+            -d "$runtime_dir/native"
+
+      - name: Build universal JavaFX GUI JAR
         run: |
           chmod +x gradlew
-          ./gradlew clean guiFatJar fatJar --no-daemon
+          ./gradlew guiFatJar --no-daemon \
+            -PjavafxWindowsRuntimeJar="$RUNNER_TEMP/windows-javafx/jfxrt.jar" \
+            -PjavafxWindowsNativeDir="$RUNNER_TEMP/windows-javafx/native"
           ls -lh build/libs
 
       - name: Install Xvfb
@@ -39,15 +86,46 @@ jobs:
         run: xvfb-run -a ./gradlew javafxSmoke --no-daemon
 
       - name: Package GUI artifact
+        shell: bash
         run: |
           mkdir -p dist/gui
           cp build/libs/*-gui.jar dist/gui/
-          cp build/libs/*-all.jar dist/gui/
           ls -lh dist/gui
+
+      - name: Set up standard Zulu 8 JRE
+        uses: actions/setup-java@v6
+        with:
+          java-version: '8'
+          distribution: 'zulu'
+          java-package: 'jre'
+
+      - name: Test self-contained GUI JAR with standard JRE
+        run: xvfb-run -a java -jar dist/gui/APKEditor-1.4.9-gui.jar --smoke-test
 
       - name: Upload GUI artifact
         uses: actions/upload-artifact@v7
         with:
-          name: APKEDITOR-JAVA8
-          path: dist/gui
+          name: APKEDITOR-GUI-JAVA8-UNIVERSAL
+          path: dist/gui/*.jar
           if-no-files-found: error
+
+  windows-smoke:
+    needs: build
+    runs-on: windows-latest
+
+    steps:
+      - name: Set up standard Zulu 8 JRE
+        uses: actions/setup-java@v6
+        with:
+          java-version: '8'
+          distribution: 'zulu'
+          java-package: 'jre'
+
+      - name: Download universal GUI JAR
+        uses: actions/download-artifact@v8
+        with:
+          name: APKEDITOR-GUI-JAVA8-UNIVERSAL
+          path: dist/gui
+
+      - name: Test universal GUI JAR with standard JRE
+        run: java -jar dist/gui/APKEditor-1.4.9-gui.jar --smoke-test

@@ -26,21 +26,35 @@ El proyecto está dirigido a Java 8. Para compilar la interfaz gráfica se
 necesita un JDK 8 que incluya JavaFX 8 (por ejemplo, Azul Zulu JDK FX):
 
 ```bash
-sh gradlew guiFatJar
+sh gradlew guiFatJar \
+  -PjavafxWindowsRuntimeJar=/ruta/a/windows/jfxrt.jar \
+  -PjavafxWindowsNativeDir=/ruta/a/windows/native
 ```
 
-El jar se genera en:
+El jar de la interfaz y el runtime JavaFX 8 se generan en:
 
 ```text
 build/libs/APKEditor-1.4.9-gui.jar
+build/javafx/jfxrt.jar
+build/javafx/native/
+build/javafx/licenses/
 ```
 
-Incluye la app JavaFX y las clases compartidas/del motor. JavaFX 8 lo proporciona
-el entorno de ejecución, por lo que debes usar un JDK 8 que incluya JavaFX:
+El jar incluye la app, las clases compartidas/del motor y los runtimes JavaFX 8
+para Linux y Windows x64. Al iniciarse, selecciona el runtime correspondiente,
+por lo que un único jar funciona con un JRE Java 8 x64 estándar en ambos
+sistemas. La carpeta `build/javafx/` contiene el runtime Linux preparado.
+GitHub Actions descarga el runtime Windows correspondiente y publica un único
+jar autónomo de la GUI.
 
 ```bash
 java -jar build/libs/APKEditor-1.4.9-gui.jar
 ```
+
+Para una compilación universal local, proporciona el jar runtime JavaFX 8 de
+Windows y sus DLL mediante las propiedades Gradle `javafxWindowsRuntimeJar` y
+`javafxWindowsNativeDir`. El workflow los descarga automáticamente. No se
+incluyen macOS ni arquitecturas distintas de x64. El JRE no se incluye.
 
 Fat jar solo para el CLI:
 
@@ -68,8 +82,8 @@ sh gradlew javafxRun
 sh gradlew javafxSmoke
 ```
 
-La compilación de la GUI usa JavaFX 8 incluido en el JDK seleccionado; no
-descarga módulos de JavaFX.
+La compilación usa JavaFX 8 del JDK seleccionado, prepara sus clases y
+bibliotecas nativas en `build/javafx` y las incluye en el jar de la GUI.
 
 ## Termux (proot)
 

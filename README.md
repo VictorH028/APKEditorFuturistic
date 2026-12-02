@@ -24,21 +24,35 @@ The project targets Java 8. Building the GUI requires a Java 8 JDK distribution
 that includes JavaFX 8 (for example, Azul Zulu JDK FX):
 
 ```bash
-sh gradlew guiFatJar
+sh gradlew guiFatJar \
+  -PjavafxWindowsRuntimeJar=/path/to/windows/jfxrt.jar \
+  -PjavafxWindowsNativeDir=/path/to/windows/native
 ```
 
-The GUI jar is generated at:
+The GUI jar and JavaFX 8 runtime files are generated at:
 
 ```text
 build/libs/APKEditor-1.4.9-gui.jar
+build/javafx/jfxrt.jar
+build/javafx/native/
+build/javafx/licenses/
 ```
 
-It includes the JavaFX app and the shared/engine classes. JavaFX 8 is supplied
-by the Java runtime, so use a Java 8 JDK that bundles JavaFX:
+The GUI jar bundles the app, shared/engine classes, and both Linux and Windows
+x64 JavaFX 8 runtimes. At launch it selects the matching runtime, so one jar
+works with a standard Java 8 x64 JRE on either OS. The separately staged
+`build/javafx/` folder contains the Linux build runtime. GitHub Actions obtains
+the matching Windows runtime and publishes a single universal GUI jar.
 
 ```bash
 java -jar build/libs/APKEditor-1.4.9-gui.jar
 ```
+
+For a local universal build, provide a matching Windows JavaFX 8 runtime JAR
+and native DLLs using the `javafxWindowsRuntimeJar` and
+`javafxWindowsNativeDir` Gradle properties. The workflow downloads these
+automatically. macOS and non-x64 architectures are not included. The JRE itself
+is not bundled.
 
 CLI-only fat jar:
 
@@ -66,8 +80,8 @@ sh gradlew javafxRun
 sh gradlew javafxSmoke
 ```
 
-The GUI build does not download JavaFX modules. The selected Java 8 JDK must
-contain `jre/lib/ext/jfxrt.jar`.
+The GUI build uses JavaFX from the selected Java 8 JDK, stages its runtime
+classes and native libraries in `build/javafx`, and embeds them in the GUI jar.
 
 ## Termux (proot)
 

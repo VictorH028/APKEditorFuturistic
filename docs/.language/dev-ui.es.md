@@ -27,7 +27,9 @@ La interfaz no reimplementa el motor. Las vistas sólo preparan los datos y
 
 - **JDK 8 con JavaFX 8** (el JDK debe incluir `jre/lib/ext/jfxrt.jar`).
 - Gradle Wrapper incluido en el repositorio (`gradlew`).
-- Un JDK 8 que incluya JavaFX 8, como Azul Zulu JDK FX, para compilar y ejecutar la GUI.
+- Un JDK Java 8 x64 para Linux con JavaFX 8, como Azul Zulu JDK FX, para compilar la GUI.
+- Los archivos runtime JavaFX 8 x64 para Windows, necesarios para generar el jar universal. CI los descarga automáticamente.
+- Un JRE Java 8 x64 estándar puede ejecutar el jar en Linux o Windows; no necesita JavaFX instalado.
 - Los archivos de `libs/`:
   - `ARSCLib.jar`
   - `smali.jar`
@@ -56,8 +58,18 @@ sh gradlew build -x test --offline
 Jar ejecutable de la interfaz JavaFX:
 
 ```bash
-sh gradlew guiFatJar
+sh gradlew guiFatJar \
+  -PjavafxWindowsRuntimeJar=/ruta/a/windows/jfxrt.jar \
+  -PjavafxWindowsNativeDir=/ruta/a/windows/native
 ```
+
+Esto prepara el runtime JavaFX de Linux en `build/javafx/` e incluye runtimes
+JavaFX 8 separados para Linux y Windows en el jar universal. Los nativos cubren
+el uso actual de controls/graphics; no incluyen JavaFX WebView ni media.
+
+El workflow descarga automáticamente el runtime Windows correspondiente.
+Para una compilación local, proporciona el `jfxrt.jar` de Windows y sus DLL
+de controls/graphics mediante las propiedades del comando anterior.
 
 Fat jar sólo para el CLI:
 
@@ -72,10 +84,17 @@ build/classes/java/main/                  clases CLI + compartidas
 build/classes/java/javafx/                clases de la UI JavaFX
 build/resources/main/                     recursos compartidos
 build/resources/javafx/                   styles/app.css
+build/javafx/jfxrt.jar                    clases JavaFX 8 preparadas
+build/javafx/native/                      bibliotecas nativas JavaFX 8
+build/javafx/licenses/                    licencias y avisos de JavaFX incluido
 build/libs/APKEditor-1.4.9.jar            jar regular (CLI)
 build/libs/APKEditor-1.4.9-all.jar        fat jar del CLI
-build/libs/APKEditor-1.4.9-gui.jar        jar de la GUI JavaFX
+build/libs/APKEditor-1.4.9-gui.jar        jar autónomo Linux/Windows x64
 ```
+
+El artefacto descargable de CI contiene un único jar autónomo para Linux y
+Windows x64. La carpeta JavaFX preparada y los jars del CLI no son necesarios
+para iniciarlo. No incluye macOS ni arquitecturas distintas de x64.
 
 > Usa `sh gradlew` si `./gradlew` falla con `permission denied`.
 
@@ -83,12 +102,14 @@ build/libs/APKEditor-1.4.9-gui.jar        jar de la GUI JavaFX
 
 ### 4.1 JAR
 
-El jar de la GUI incluye la app y las clases compartidas/del motor. JavaFX 8
-procede del JDK instalado; ejecútalo con un JDK 8 que incluya JavaFX:
+Después de ejecutar `guiFatJar`, inicia la app desde la raíz del proyecto con
+un JRE Java 8 estándar:
 
 ```bash
 java -jar build/libs/APKEditor-1.4.9-gui.jar
 ```
+
+El mismo jar y comando funcionan en Linux y Windows x64. El JRE no se incluye.
 
 ### 4.2 Ejecución de desarrollo (glibc Linux)
 
@@ -328,4 +349,4 @@ genera un archivo hermano terminado en `_refactored.apk`.
 - **`Permission denied` en `./gradlew`**: usa `sh gradlew`.
 - **`Unable to open DISPLAY`**: arranca Xvfb/VNC o usa `bash proot-run.sh`.
 - **`guiFatJar` compila pero el jar no arranca**: comprueba que el comando
-  `java` pertenece a un JDK 8 que incluya JavaFX 8.
+  `java` pertenece a un JRE Java 8 x64 y usa Linux o Windows.
