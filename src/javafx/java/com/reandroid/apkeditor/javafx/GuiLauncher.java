@@ -78,24 +78,37 @@ public final class GuiLauncher {
     private static String getPlatform() throws IOException {
         String operatingSystem = System.getProperty("os.name").toLowerCase(Locale.ROOT);
         String architecture = System.getProperty("os.arch").toLowerCase(Locale.ROOT);
-        String architectureSuffix;
-        if ("amd64".equals(architecture) || "x86_64".equals(architecture)) {
-            architectureSuffix = "x64";
-        } else if ("x86".equals(architecture) || "i386".equals(architecture)
+        boolean x64 = "amd64".equals(architecture) || "x86_64".equals(architecture);
+        boolean x86 = "x86".equals(architecture) || "i386".equals(architecture)
                 || "i486".equals(architecture) || "i586".equals(architecture)
-                || "i686".equals(architecture)) {
-            architectureSuffix = "x86";
-        } else {
-            throw new IOException("The bundled JavaFX runtime supports x86 and x64 only: "
+                || "i686".equals(architecture);
+        boolean arm64 = "aarch64".equals(architecture) || "arm64".equals(architecture);
+
+        if (operatingSystem.startsWith("windows")) {
+            if (x64 || x86) {
+                return "windows-" + (x64 ? "x64" : "x86");
+            }
+            throw new IOException("The bundled JavaFX runtime supports Windows x86 and x64 only: "
                     + architecture);
         }
-        if (operatingSystem.startsWith("windows")) {
-            return "windows-" + architectureSuffix;
-        }
         if (operatingSystem.startsWith("linux")) {
-            return "linux-" + architectureSuffix;
+            if (x64 || x86) {
+                return "linux-" + (x64 ? "x64" : "x86");
+            }
+            if (arm64) {
+                return "linux-aarch64";
+            }
+            throw new IOException("The bundled JavaFX runtime supports Linux x86, x64, and ARM64 "
+                    + "only: " + architecture);
         }
-        throw new IOException("The bundled JavaFX runtime supports Linux and Windows only: "
+        if (operatingSystem.startsWith("mac") || operatingSystem.startsWith("darwin")) {
+            if (x64 || arm64) {
+                return "macos-" + (x64 ? "x64" : "arm64");
+            }
+            throw new IOException("The bundled JavaFX runtime supports macOS x64 and ARM64 only: "
+                    + architecture);
+        }
+        throw new IOException("The bundled JavaFX runtime supports Linux, macOS, and Windows only: "
                 + operatingSystem);
     }
 

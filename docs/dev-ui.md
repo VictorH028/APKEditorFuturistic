@@ -26,8 +26,8 @@ The interface does not reimplement the engine. Views only prepare data, and `gui
 - **JDK 8 with JavaFX 8** (the GUI JDK must include `jre/lib/ext/jfxrt.jar`).
 - Gradle Wrapper included in the repository (`gradlew`).
 - A 64-bit Linux Java 8 JDK with JavaFX 8, such as Azul Zulu JDK FX, to build the GUI.
-- The JavaFX 8 x86 Linux and Windows runtimes to produce the universal jar. CI downloads them automatically.
-- A standard 32-bit or 64-bit Java 8 JRE can run the jar on Linux or Windows; JavaFX need not be installed.
+- JavaFX 8 runtimes for Windows x86/x64, Linux x86/x64/ARM64, and macOS x64/ARM64 to produce the universal jar. CI downloads them automatically.
+- A standard Java 8 JRE can run the jar on supported Windows, Linux, and macOS architectures; JavaFX need not be installed.
 - The files in `libs/`:
   - `ARSCLib.jar`
   - `smali.jar`
@@ -35,6 +35,7 @@ The interface does not reimplement the engine. Views only prepare data, and `gui
 - An X11 graphical server:
   - On a Linux desktop: Xorg/Wayland with XWayland.
   - On Termux: VNC (`Xvnc`) or `Termux:X11`, or the Xvfb started by `proot-run.sh`.
+- On macOS or Windows: a desktop session with its native graphical display.
 
 The Android SDK is not required to run the interface.
 
@@ -62,13 +63,19 @@ sh gradlew guiFatJar \
   -PjavafxLinuxX86RuntimeJar=/path/to/linux-x86/jfxrt.jar \
   -PjavafxLinuxX86NativeDir=/path/to/linux-x86/native \
   -PjavafxWindowsX86RuntimeJar=/path/to/windows-x86/jfxrt.jar \
-  -PjavafxWindowsX86NativeDir=/path/to/windows-x86/native
+  -PjavafxWindowsX86NativeDir=/path/to/windows-x86/native \
+  -PjavafxLinuxArm64RuntimeJar=/path/to/linux-arm64/jfxrt.jar \
+  -PjavafxLinuxArm64NativeDir=/path/to/linux-arm64/native \
+  -PjavafxMacX64RuntimeJar=/path/to/macos-x64/jfxrt.jar \
+  -PjavafxMacX64NativeDir=/path/to/macos-x64/native \
+  -PjavafxMacArm64RuntimeJar=/path/to/macos-arm64/jfxrt.jar \
+  -PjavafxMacArm64NativeDir=/path/to/macos-arm64/native
 ```
 
 This stages the Linux JavaFX runtime in `build/javafx/` and bundles separate
-JavaFX 8 runtimes for x86 and x64 Linux and Windows into the universal GUI jar.
-The native sets cover the app's current controls/graphics use; they do not
-include JavaFX WebView or media natives.
+JavaFX 8 runtimes for Windows x86/x64, Linux x86/x64/ARM64, and macOS
+x64/ARM64 into the universal GUI jar. The native sets cover the app's current
+controls/graphics use; they do not include JavaFX WebView or media natives.
 
 The workflow downloads the required cross-platform runtimes automatically.
 For a local build, provide the runtime JARs and controls/graphics native files
@@ -92,12 +99,13 @@ build/javafx/native/                      JavaFX 8 native libraries
 build/javafx/licenses/                    licenses and notices for bundled JavaFX files
 build/libs/APKEditor-1.4.9.jar            regular jar (CLI)
 build/libs/APKEditor-1.4.9-all.jar        CLI fat jar
-build/libs/APKEditor-1.4.9-gui.jar        self-contained Linux/Windows x86/x64 GUI jar
+build/libs/APKEditor-1.4.9-gui.jar        self-contained GUI jar for supported Windows/Linux/macOS targets
 ```
 
-The downloadable CI artifact contains one self-contained GUI jar for 32-bit
-and 64-bit Linux and Windows. The staged JavaFX folder and CLI jars are not
-required to launch it. macOS and ARM architectures are not included.
+The downloadable CI artifact contains one self-contained GUI jar for the
+supported Windows, Linux, and macOS architectures listed above. The staged
+JavaFX folder and CLI jars are not required to launch it. The Java 8 JRE is not
+bundled.
 
 > Use `sh gradlew` if `./gradlew` fails with `permission denied`.
 
@@ -111,8 +119,15 @@ After `guiFatJar`, launch from the repository root with a standard Java 8 JRE:
 java -jar build/libs/APKEditor-1.4.9-gui.jar
 ```
 
-The same jar and command work on 32-bit or 64-bit Linux and Windows. The JRE
-itself is not bundled.
+The same jar and command work on the supported Windows, Linux, and macOS
+architectures listed above. The JRE itself is not bundled, and the app requires
+a graphical desktop/display session. On Linux, system GTK/X11 libraries are
+also required.
+
+> **Memory note:** Avoid opening or processing large APKs/projects with a
+> 32-bit Java 8 JRE. Its heap and address-space limits are much lower, so the
+> app may run out of memory even if the computer has more RAM. Use a 64-bit JRE
+> for larger work.
 
 ### 4.2 Development run (glibc Linux)
 
@@ -348,5 +363,5 @@ When no output path is supplied, the engine generates a sibling file ending in
 - **`Permission denied` on `./gradlew`**: use `sh gradlew`.
 - **`Unable to open DISPLAY`**: start Xvfb/VNC or use `bash proot-run.sh`.
 - **`guiFatJar` succeeds but the jar fails to start**: ensure the `java`
-  command is from a Java 8 JRE matching the platform and architecture, and use
-  Linux or Windows x86/x64.
+  command is from a Java 8 JRE matching a bundled target architecture and that
+  a graphical display session is available.

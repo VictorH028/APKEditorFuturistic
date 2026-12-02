@@ -36,6 +36,18 @@ def javaFxWindowsX86RuntimeJar = file(project.findProperty('javafxWindowsX86Runt
         ?: "${buildDir}/windows-x86-javafx/jfxrt.jar")
 def javaFxWindowsX86NativeDir = file(project.findProperty('javafxWindowsX86NativeDir')
         ?: "${buildDir}/windows-x86-javafx/native")
+def javaFxLinuxArm64RuntimeJar = file(project.findProperty('javafxLinuxArm64RuntimeJar')
+        ?: "${buildDir}/linux-arm64-javafx/jfxrt.jar")
+def javaFxLinuxArm64NativeDir = file(project.findProperty('javafxLinuxArm64NativeDir')
+        ?: "${buildDir}/linux-arm64-javafx/native")
+def javaFxMacX64RuntimeJar = file(project.findProperty('javafxMacX64RuntimeJar')
+        ?: "${buildDir}/macos-x64-javafx/jfxrt.jar")
+def javaFxMacX64NativeDir = file(project.findProperty('javafxMacX64NativeDir')
+        ?: "${buildDir}/macos-x64-javafx/native")
+def javaFxMacArm64RuntimeJar = file(project.findProperty('javafxMacArm64RuntimeJar')
+        ?: "${buildDir}/macos-arm64-javafx/jfxrt.jar")
+def javaFxMacArm64NativeDir = file(project.findProperty('javafxMacArm64NativeDir')
+        ?: "${buildDir}/macos-arm64-javafx/native")
 def javaFxJavaHome = file(System.getProperty('java.home'))
 def javaFxJdkCandidates = [javaFxJavaHome.parentFile, javaFxJavaHome]
 def javaFxJdkHome = javaFxJdkCandidates.find {
@@ -71,6 +83,18 @@ def javaFxLinuxX86NativeFiles = fileTree(javaFxLinuxX86NativeDir) {
 def javaFxWindowsX86NativeFiles = fileTree(javaFxWindowsX86NativeDir) {
     include 'decora_sse.dll', 'glass.dll', 'javafx_font.dll', 'javafx_iio.dll',
             'prism_*.dll'
+}
+def javaFxLinuxArm64NativeFiles = fileTree(javaFxLinuxArm64NativeDir) {
+    include 'libdecora_sse.so', 'libglass*.so', 'libjavafx_font*.so',
+            'libjavafx_iio.so', 'libprism_*.so'
+}
+def javaFxMacX64NativeFiles = fileTree(javaFxMacX64NativeDir) {
+    include 'libdecora_sse.dylib', 'libglass.dylib', 'libjavafx_font.dylib',
+            'libjavafx_iio.dylib', 'libprism_*.dylib'
+}
+def javaFxMacArm64NativeFiles = fileTree(javaFxMacArm64NativeDir) {
+    include 'libdecora_sse.dylib', 'libglass.dylib', 'libjavafx_font.dylib',
+            'libjavafx_iio.dylib', 'libprism_*.dylib'
 }
 def javaFxLicenseFiles = fileTree(javaFxJdkHome) {
     include 'ASSEMBLY_EXCEPTION', 'LICENSE', 'OPENJFX_THIRD_PARTY_README', 'THIRD_PARTY_README'
@@ -200,6 +224,15 @@ task guiFatJar(type: Jar) {
     from(javaFxWindowsX86RuntimeJar) {
         into 'META-INF/apkeditor/javafx/runtime/windows-x86'
     }
+    from(javaFxLinuxArm64RuntimeJar) {
+        into 'META-INF/apkeditor/javafx/runtime/linux-aarch64'
+    }
+    from(javaFxMacX64RuntimeJar) {
+        into 'META-INF/apkeditor/javafx/runtime/macos-x64'
+    }
+    from(javaFxMacArm64RuntimeJar) {
+        into 'META-INF/apkeditor/javafx/runtime/macos-arm64'
+    }
     from(javaFxLinuxNativeFiles) {
         into 'META-INF/apkeditor/javafx/native/linux-x64'
     }
@@ -211,6 +244,15 @@ task guiFatJar(type: Jar) {
     }
     from(javaFxWindowsX86NativeFiles) {
         into 'META-INF/apkeditor/javafx/native/windows-x86'
+    }
+    from(javaFxLinuxArm64NativeFiles) {
+        into 'META-INF/apkeditor/javafx/native/linux-aarch64'
+    }
+    from(javaFxMacX64NativeFiles) {
+        into 'META-INF/apkeditor/javafx/native/macos-x64'
+    }
+    from(javaFxMacArm64NativeFiles) {
+        into 'META-INF/apkeditor/javafx/native/macos-arm64'
     }
     from(javaFxLicenseFiles) {
         into 'META-INF/javafx-licenses'
@@ -249,6 +291,30 @@ task guiFatJar(type: Jar) {
         if (javaFxWindowsX86NativeFiles.isEmpty()) {
             throw new GradleException(
                     "Windows x86 JavaFX native libraries were not found in ${javaFxWindowsX86NativeDir}.")
+        }
+        if (!javaFxLinuxArm64RuntimeJar.isFile()) {
+            throw new GradleException(
+                    "The Linux ARM64 JavaFX runtime was not found at ${javaFxLinuxArm64RuntimeJar}.")
+        }
+        if (javaFxLinuxArm64NativeFiles.isEmpty()) {
+            throw new GradleException(
+                    "Linux ARM64 JavaFX native libraries were not found in ${javaFxLinuxArm64NativeDir}.")
+        }
+        if (!javaFxMacX64RuntimeJar.isFile()) {
+            throw new GradleException(
+                    "The macOS x64 JavaFX runtime was not found at ${javaFxMacX64RuntimeJar}.")
+        }
+        if (javaFxMacX64NativeFiles.isEmpty()) {
+            throw new GradleException(
+                    "macOS x64 JavaFX native libraries were not found in ${javaFxMacX64NativeDir}.")
+        }
+        if (!javaFxMacArm64RuntimeJar.isFile()) {
+            throw new GradleException(
+                    "The macOS ARM64 JavaFX runtime was not found at ${javaFxMacArm64RuntimeJar}.")
+        }
+        if (javaFxMacArm64NativeFiles.isEmpty()) {
+            throw new GradleException(
+                    "macOS ARM64 JavaFX native libraries were not found in ${javaFxMacArm64NativeDir}.")
         }
     }
 }

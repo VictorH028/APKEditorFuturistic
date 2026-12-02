@@ -134,6 +134,80 @@ jobs:
             '*/bin/prism_*.dll' \
             -d "$windows_runtime/native"
 
+      - name: Download Linux ARM64 and macOS JavaFX 8 runtimes
+        run: |
+          set -euo pipefail
+          java_update="$(java -XshowSettings:properties -version 2>&1 \
+            | sed -n 's/^[[:space:]]*java.version = 1\.8\.0_\([0-9][0-9]*\)$/\1/p' \
+            | head -n 1)"
+          linux_runtime="$RUNNER_TEMP/linux-arm64-javafx"
+          macos_x64_runtime="$RUNNER_TEMP/macos-x64-javafx"
+          macos_arm64_runtime="$RUNNER_TEMP/macos-arm64-javafx"
+          mkdir -p "$linux_runtime/native" "$macos_x64_runtime/native" \
+            "$macos_arm64_runtime/native"
+
+          find_package_url() {
+            local os="$1"
+            local arch="$2"
+            local suffix="$3"
+            curl -fsSLG 'https://api.azul.com/metadata/v1/zulu/packages/' \
+              --data-urlencode 'java_version=8' \
+              --data-urlencode "os=$os" \
+              --data-urlencode "arch=$arch" \
+              --data-urlencode 'hw_bitness=64' \
+              --data-urlencode 'archive_type=tar.gz' \
+              --data-urlencode 'java_package_type=jre' \
+              --data-urlencode 'javafx_bundled=true' \
+              --data-urlencode 'latest=true' \
+              | jq -r --arg update "$java_update" --arg suffix "$suffix" \
+                '.[] | select((.java_version[2] | tostring) == $update and (.name | endswith($suffix))) | .download_url' \
+              | head -n 1
+          }
+
+          linux_url="$(find_package_url linux aarch64 linux_aarch64.tar.gz)"
+          macos_x64_url="$(find_package_url macos x86 macosx_x64.tar.gz)"
+          macos_arm64_url="$(find_package_url macos aarch64 macosx_aarch64.tar.gz)"
+          if [ -z "$linux_url" ] || [ -z "$macos_x64_url" ] || [ -z "$macos_arm64_url" ]; then
+            echo "Could not find matching Linux ARM64 and macOS JavaFX runtimes."
+            exit 1
+          fi
+
+          curl -fL "$linux_url" -o "$RUNNER_TEMP/linux-arm64-javafx.tar.gz"
+          tar -xzf "$RUNNER_TEMP/linux-arm64-javafx.tar.gz" \
+            -C "$linux_runtime" --strip-components=3 --wildcards \
+            '*/lib/ext/jfxrt.jar'
+          tar -xzf "$RUNNER_TEMP/linux-arm64-javafx.tar.gz" \
+            -C "$linux_runtime/native" --strip-components=3 --wildcards \
+            '*/lib/aarch64/libdecora_sse.so' \
+            '*/lib/aarch64/libglass*.so' \
+            '*/lib/aarch64/libjavafx_font*.so' \
+            '*/lib/aarch64/libjavafx_iio.so' \
+            '*/lib/aarch64/libprism_*.so'
+
+          curl -fL "$macos_x64_url" -o "$RUNNER_TEMP/macos-x64-javafx.tar.gz"
+          tar -xzf "$RUNNER_TEMP/macos-x64-javafx.tar.gz" \
+            -C "$macos_x64_runtime" --strip-components=5 --wildcards \
+            '*/Contents/Home/lib/ext/jfxrt.jar'
+          tar -xzf "$RUNNER_TEMP/macos-x64-javafx.tar.gz" \
+            -C "$macos_x64_runtime/native" --strip-components=4 --wildcards \
+            '*/Contents/Home/lib/libdecora_sse.dylib' \
+            '*/Contents/Home/lib/libglass.dylib' \
+            '*/Contents/Home/lib/libjavafx_font.dylib' \
+            '*/Contents/Home/lib/libjavafx_iio.dylib' \
+            '*/Contents/Home/lib/libprism_*.dylib'
+
+          curl -fL "$macos_arm64_url" -o "$RUNNER_TEMP/macos-arm64-javafx.tar.gz"
+          tar -xzf "$RUNNER_TEMP/macos-arm64-javafx.tar.gz" \
+            -C "$macos_arm64_runtime" --strip-components=5 --wildcards \
+            '*/Contents/Home/lib/ext/jfxrt.jar'
+          tar -xzf "$RUNNER_TEMP/macos-arm64-javafx.tar.gz" \
+            -C "$macos_arm64_runtime/native" --strip-components=4 --wildcards \
+            '*/Contents/Home/lib/libdecora_sse.dylib' \
+            '*/Contents/Home/lib/libglass.dylib' \
+            '*/Contents/Home/lib/libjavafx_font.dylib' \
+            '*/Contents/Home/lib/libjavafx_iio.dylib' \
+            '*/Contents/Home/lib/libprism_*.dylib'
+
       - name: Build universal JavaFX GUI JAR
         run: |
           chmod +x gradlew
@@ -143,7 +217,13 @@ jobs:
             -PjavafxLinuxX86RuntimeJar="$RUNNER_TEMP/linux-x86-javafx/jfxrt.jar" \
             -PjavafxLinuxX86NativeDir="$RUNNER_TEMP/linux-x86-javafx/native" \
             -PjavafxWindowsX86RuntimeJar="$RUNNER_TEMP/windows-x86-javafx/jfxrt.jar" \
-            -PjavafxWindowsX86NativeDir="$RUNNER_TEMP/windows-x86-javafx/native"
+            -PjavafxWindowsX86NativeDir="$RUNNER_TEMP/windows-x86-javafx/native" \
+            -PjavafxLinuxArm64RuntimeJar="$RUNNER_TEMP/linux-arm64-javafx/jfxrt.jar" \
+            -PjavafxLinuxArm64NativeDir="$RUNNER_TEMP/linux-arm64-javafx/native" \
+            -PjavafxMacX64RuntimeJar="$RUNNER_TEMP/macos-x64-javafx/jfxrt.jar" \
+            -PjavafxMacX64NativeDir="$RUNNER_TEMP/macos-x64-javafx/native" \
+            -PjavafxMacArm64RuntimeJar="$RUNNER_TEMP/macos-arm64-javafx/jfxrt.jar" \
+            -PjavafxMacArm64NativeDir="$RUNNER_TEMP/macos-arm64-javafx/native"
           ls -lh build/libs
 
       - name: Install Xvfb
@@ -229,3 +309,60 @@ jobs:
 
       - name: Test universal GUI JAR with standard 32-bit JRE
         run: xvfb-run -a java -jar dist/gui/APKEditor-1.4.9-gui.jar --smoke-test
+
+  linux-arm64-smoke:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+
+    steps:
+      - name: Install display and JavaFX system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgtk-3-0 libxtst6
+
+      - name: Set up standard Zulu 8 JRE ARM64
+        uses: actions/setup-java@v6
+        with:
+          java-version: '8'
+          distribution: 'zulu'
+          java-package: 'jre'
+          architecture: 'arm64'
+
+      - name: Download universal GUI JAR
+        uses: actions/download-artifact@v8
+        with:
+          name: APKEDITOR-GUI-JAVA8-UNIVERSAL
+          path: dist/gui
+
+      - name: Test universal GUI JAR with standard ARM64 JRE
+        run: xvfb-run -a java -jar dist/gui/APKEditor-1.4.9-gui.jar --smoke-test
+
+  macos-smoke:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            architecture: x64
+          - runner: macos-15
+            architecture: arm64
+    runs-on: ${{ matrix.runner }}
+
+    steps:
+      - name: Set up standard Zulu 8 JRE
+        uses: actions/setup-java@v6
+        with:
+          java-version: '8'
+          distribution: 'zulu'
+          java-package: 'jre'
+          architecture: ${{ matrix.architecture }}
+
+      - name: Download universal GUI JAR
+        uses: actions/download-artifact@v8
+        with:
+          name: APKEDITOR-GUI-JAVA8-UNIVERSAL
+          path: dist/gui
+
+      - name: Test universal GUI JAR with standard Java 8 JRE
+        run: java -jar dist/gui/APKEditor-1.4.9-gui.jar --smoke-test

@@ -30,7 +30,13 @@ sh gradlew guiFatJar \
   -PjavafxLinuxX86RuntimeJar=/path/to/linux-x86/jfxrt.jar \
   -PjavafxLinuxX86NativeDir=/path/to/linux-x86/native \
   -PjavafxWindowsX86RuntimeJar=/path/to/windows-x86/jfxrt.jar \
-  -PjavafxWindowsX86NativeDir=/path/to/windows-x86/native
+  -PjavafxWindowsX86NativeDir=/path/to/windows-x86/native \
+  -PjavafxLinuxArm64RuntimeJar=/path/to/linux-arm64/jfxrt.jar \
+  -PjavafxLinuxArm64NativeDir=/path/to/linux-arm64/native \
+  -PjavafxMacX64RuntimeJar=/path/to/macos-x64/jfxrt.jar \
+  -PjavafxMacX64NativeDir=/path/to/macos-x64/native \
+  -PjavafxMacArm64RuntimeJar=/path/to/macos-arm64/jfxrt.jar \
+  -PjavafxMacArm64NativeDir=/path/to/macos-arm64/native
 ```
 
 The GUI jar and JavaFX 8 runtime files are generated at:
@@ -43,20 +49,25 @@ build/javafx/licenses/
 ```
 
 The GUI jar bundles the app, shared/engine classes, and JavaFX 8 runtimes for
-32-bit and 64-bit Linux and Windows. At launch it selects the matching runtime,
-so one jar works with a standard Java 8 JRE on either OS and architecture. The
-separately staged `build/javafx/` folder contains the Linux x64 build runtime.
-GitHub Actions obtains the other runtimes and publishes a single universal GUI
-jar.
+Windows x86/x64, Linux x86/x64/ARM64, and macOS x64/ARM64. At launch it selects
+the matching runtime, so one jar works with a standard Java 8 JRE on those
+platforms. The separately staged `build/javafx/` folder contains the Linux x64
+build runtime. GitHub Actions obtains the other runtimes and publishes one
+universal GUI jar.
 
 ```bash
 java -jar build/libs/APKEditor-1.4.9-gui.jar
 ```
 
+> **Memory note:** Avoid opening or processing large APKs/projects with a
+> 32-bit Java 8 JRE. Its heap and address-space limits are much lower, so the
+> app may run out of memory even if the computer has more RAM. Use a 64-bit JRE
+> for larger work.
+
 For a local universal build, provide JavaFX 8 runtime JARs and native files for
-Windows x64, Linux x86, and Windows x86 using the Gradle properties shown
-above. The workflow downloads these automatically. macOS and ARM architectures
-are not included. The JRE itself is not bundled.
+all targets using the Gradle properties shown above. The workflow downloads
+these automatically. A graphical display session is required; the JRE itself
+is not bundled.
 
 CLI-only fat jar:
 
